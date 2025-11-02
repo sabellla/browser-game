@@ -89,6 +89,9 @@ export class PlayerController {
      * This function runs when you click the "Start Game" button.
      */
     private handleStartGame = () => {
+        // We get the player's name from the screen (View) and save it in our box of information (Model).
+        this.model.setPlayerName(this.view.getPlayerName());
+
         // This is where we would go to the next part of the game.
         // For now, we'll just print a message to the secret developer console.
         console.log('Starting game with the following settings:');

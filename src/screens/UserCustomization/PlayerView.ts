@@ -18,9 +18,10 @@ export class PlayerView {
     // This is our box of information.
     private model: PlayerModel;
 
-    private isEditingName: boolean = false;
-    private nameInputText: Konva.Text;
-    private nameInputCursor: Konva.Line;
+    // These are special secret boxes where we can keep things we need to remember.
+    private isEditingName: boolean = false; // This tells us if the player is currently typing their name.
+    private nameInputText: Konva.Text; // This is the text that shows the player's name.
+    private nameInputCursor: Konva.Line; // This is the little blinking line that shows where the player is typing.
 
     /**
      * This is a special function that runs when we first create our PlayerView screen.
@@ -45,20 +46,32 @@ export class PlayerView {
         // We draw everything for the first time.
         this.draw();
 
+        // This is like telling the computer to listen for clicks on the paper.
         this.stage.on('click', (e) => {
+            // If the player clicks on the name box...
             if (e.target.getAttr('name') === 'nameInputRect') {
+                // ...we tell the computer that the player is typing their name.
                 this.isEditingName = true;
+                // We make the little blinking line appear.
                 this.nameInputCursor.visible(true);
+                // We tell the screen to hurry up and show the new drawings.
                 this.layer.batchDraw();
             } else {
+                // If the player clicks anywhere else...
+                // ...we tell the computer that the player is not typing their name anymore.
                 this.isEditingName = false;
+                // We make the little blinking line disappear.
                 this.nameInputCursor.visible(false);
+                // We tell the screen to hurry up and show the new drawings.
                 this.layer.batchDraw();
             }
         });
 
+        // This is like telling the computer to listen for when the player presses a key on the keyboard.
         window.addEventListener('keydown', (e) => {
+            // If the player is typing their name...
             if (this.isEditingName) {
+                // ...we tell the computer to handle the key that was pressed.
                 this.handleNameInput(e);
             }
         });
@@ -128,11 +141,11 @@ export class PlayerView {
             stroke: 'black',
             strokeWidth: 2,
             cornerRadius: 5,
-            name: 'nameInputRect',
+            name: 'nameInputRect', // We give the box a name so we can find it later.
         });
         this.layer.add(nameInputRect);
 
-        // This is the text that will be displayed in the input box
+        // This is the text that will show what the player is typing.
         this.nameInputText = new Konva.Text({
             x: 60,
             y: 120,
@@ -143,15 +156,16 @@ export class PlayerView {
         });
         this.layer.add(this.nameInputText);
 
-        // This is the cursor for the input box
+        // This is the little blinking line that shows where the player is typing.
         this.nameInputCursor = new Konva.Line({
             points: [60, 115, 60, 145],
             stroke: 'black',
             strokeWidth: 1,
-            visible: false,
+            visible: false, // We make it invisible at first.
         });
         this.layer.add(this.nameInputCursor);
 
+        // We tell the little blinking line to start blinking.
         this.startCursorAnimation();
 
         // This is the label that says "SHIP COLOR".
@@ -211,7 +225,7 @@ export class PlayerView {
         });
         this.layer.add(avatarLabel);
 
-        // This is the box for the boy avatar.
+        // This is the box for the male avatar.
         const maleAvatar = new Konva.Rect({
             x: this.stage.width() / 2 - 120,
             y: 360,
@@ -225,7 +239,7 @@ export class PlayerView {
         });
         this.layer.add(maleAvatar);
 
-        // This is the word "Boy" under the box.
+        // This is the word "Male" under the box.
         const maleText = new Konva.Text({
             x: this.stage.width() / 2 - 90,
             y: 470,
@@ -233,7 +247,7 @@ export class PlayerView {
         });
         this.layer.add(maleText);
 
-        // This is the box for the girl avatar.
+        // This is the box for the female avatar.
         const femaleAvatar = new Konva.Rect({
             x: this.stage.width() / 2 + 20,
             y: 360,
@@ -247,7 +261,7 @@ export class PlayerView {
         });
         this.layer.add(femaleAvatar);
 
-        // This is the word "Girl" under the box.
+        // This is the word "Female" under the box.
         const femaleText = new Konva.Text({
             x: this.stage.width() / 2 + 50,
             y: 470,
@@ -303,35 +317,50 @@ export class PlayerView {
         // It waits for the Controller to tell it what to do.
     }
 
+    // This function is like a little helper that takes care of the player typing their name.
     private handleNameInput(e: KeyboardEvent) {
+        // If the player presses the backspace key...
         if (e.key === 'Backspace') {
+            // ...we get the text that is currently in the name box.
             const currentText = this.nameInputText.text();
+            // We take away the last letter.
             this.nameInputText.text(currentText.slice(0, -1));
         } else if (e.key.length === 1) {
+            // If the player presses any other key that is just one letter...
+            // ...we add that letter to the end of the name.
             this.nameInputText.text(this.nameInputText.text() + e.key);
         }
+        // We move the little blinking line to the end of the name.
         this.updateCursorPosition();
+        // We tell the screen to hurry up and show the new drawings.
         this.layer.batchDraw();
     }
 
+    // This function moves the little blinking line to the end of the name.
     private updateCursorPosition() {
+        // We find out how wide the name is.
         const textWidth = this.nameInputText.width();
-        this.nameInputCursor.x(60 + textWidth);
+        // We move the little blinking line to the end of the name.
+        this.nameInputCursor.x(textWidth);
     }
 
+    // This function makes the little blinking line blink.
     private startCursorAnimation() {
+        // We create a new animation.
         const anim = new Konva.Animation(() => {
-            // The cursor should only be visible when isEditingName is true
+            // The little blinking line should only be visible when the player is typing their name.
             if (!this.isEditingName) {
                 this.nameInputCursor.visible(false);
                 return;
             }
-            // Blink the cursor
+            // This makes the little blinking line appear and disappear.
             this.nameInputCursor.visible(!this.nameInputCursor.visible());
         }, this.layer);
+        // We start the animation.
         anim.start();
     }
 
+    // This function gives the player's name to the controller.
     public getPlayerName() {
         return this.nameInputText.text();
     }
