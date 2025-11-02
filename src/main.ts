@@ -52,7 +52,7 @@ function showUserCustomization() {
     playerController = new PlayerController(playerModel, playerView);
     playerController.init();
 
-    // For now, the PlayerController's handleStartGame will just log and alert.
+    // For now, the PlayerController's handleStartGame does nothing
     // In a real scenario, it would trigger the transition to the next screen.
 }
 
