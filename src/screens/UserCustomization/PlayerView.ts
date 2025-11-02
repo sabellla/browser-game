@@ -1,79 +1,94 @@
 
 import Konva from 'konva';
+// We need our box of information (PlayerModel) to know what to draw.
 import { PlayerModel } from './PlayerModel';
 
 /**
- * The View in the MVC pattern. It is responsible for rendering the user interface.
- * The View gets data from the Model to display, but it doesn't directly modify the Model.
- * It listens for user input and forwards it to the Controller.
+ * This is the PlayerView. It's like the TV screen for our game.
+ * It draws everything you see, like the buttons and pictures.
+ * It gets the information from the Model (the box of information) to show the right things.
+ * When you click on something, it tells the Controller.
  */
 export class PlayerView {
+
     private stage: Konva.Stage;
+    // A layer is like a clear sheet of plastic we put on top of our paper.
+    // We can draw things on the layer.
     private layer: Konva.Layer;
+    // This is our box of information.
     private model: PlayerModel;
 
     /**
-     * @param containerId The ID of the HTML element that will contain the Konva stage.
-     * @param model The Model that holds the application's data.
+     * This is a special function that runs when we first create our PlayerView screen.
+     * @param containerId This is the name of the box in our webpage where the game will go.
+     * @param model This is our box of information (PlayerModel).
      */
     constructor(containerId: string, model: PlayerModel) {
         this.model = model;
 
-        // The Konva Stage is the top-level container for all visible content.
+        // We create our big piece of paper (Stage) and tell it where to go on the webpage.
         this.stage = new Konva.Stage({
             container: containerId,
-            width: window.innerWidth,
-            height: window.innerHeight,
+            width: 800, // Make it as wide as the menu screen.
+            height: 600, // Make it as tall as the menu screen.
         });
 
-        // A Layer is a container for shapes and other nodes.
+        // We create a clear sheet of plastic (Layer) to draw on.
         this.layer = new Konva.Layer();
+        // We put the layer on top of our paper (Stage).
         this.stage.add(this.layer);
 
+        // We draw everything for the first time.
         this.draw();
     }
 
     /**
-     * Renders the entire view. This method is called to draw and redraw the UI.
+     * This function draws everything on the screen.
+     * It's like erasing the clear sheet and drawing everything again to show what's new.
      */
     public render() {
-        this.layer.destroyChildren(); // Clear the layer before redrawing
+        // Erase everything on the layer.
+        this.layer.destroyChildren();
+        // Draw everything again.
         this.draw();
-        this.layer.batchDraw(); // Efficiently redraw the layer
+        // This tells the screen to hurry up and show the new drawings.
+        this.layer.batchDraw();
     }
 
     /**
-     * Creates and draws all the visual elements on the screen.
+     * This is where we draw all the shapes and words on the screen.
      */
     private draw() {
-        // Create a background scroll image placeholder
+        // We draw a big rectangle to look like an old paper scroll.
         const background = new Konva.Rect({
-            x: 50,
-            y: 20,
-            width: this.stage.width() - 100,
-            height: this.stage.height() - 40,
-            fill: '#D2B48C', // A tan color for the scroll
-            cornerRadius: 10,
+            x: 0,
+            y: 0,
+            width: this.stage.width(),
+            height: this.stage.height(),
+            fill: '#D2B48C', // A tan color, like old paper.
+            cornerRadius: 0, // No corner radius for a full-screen background
         });
         this.layer.add(background);
 
-        // --- UI Elements ---
+        // --- Here we make all the things you see on the screen ---
 
-        // Title Text
+        // This is the title at the top of the screen.
         const title = new Konva.Text({
-            x: this.stage.width() / 2 - 200,
-            y: 50,
+            x: 0,
+            y: 30,
+            width: this.stage.width(),
             text: 'PERSONALIZE YOUR ADVENTURE',
             fontSize: 30,
             fontFamily: 'Calibri',
             fill: 'black',
+            align: 'center',
         });
         this.layer.add(title);
 
-        // "CAPTAIN'S NAME" Label
+        // This is the label that says "CAPTAIN'S NAME".
         const captainNameLabel = new Konva.Text({
-            x: 100,
-            y: 150,
+            x: 50,
+            y: 100,
             text: "CAPTAIN'S NAME",
             fontSize: 20,
             fontFamily: 'Calibri',
@@ -81,10 +96,10 @@ export class PlayerView {
         });
         this.layer.add(captainNameLabel);
 
-        // Captain's Name Input Placeholder
+        // This is the box where you can type your name.
         const nameInput = new Konva.Rect({
-            x: 100,
-            y: 180,
+            x: 50,
+            y: 130,
             width: 300,
             height: 40,
             fill: 'white',
@@ -94,9 +109,10 @@ export class PlayerView {
         });
         this.layer.add(nameInput);
 
+        // This is the gray text inside the name box.
         const nameInputText = new Konva.Text({
-            x: 110,
-            y: 190,
+            x: 60,
+            y: 140,
             text: 'Enter your name...',
             fontSize: 18,
             fontFamily: 'Calibri',
@@ -104,10 +120,10 @@ export class PlayerView {
         });
         this.layer.add(nameInputText);
 
-        // "SHIP COLOR" Label
+        // This is the label that says "SHIP COLOR".
         const shipColorLabel = new Konva.Text({
-            x: 500,
-            y: 150,
+            x: 450,
+            y: 100,
             text: 'SHIP COLOR',
             fontSize: 20,
             fontFamily: 'Calibri',
@@ -115,52 +131,56 @@ export class PlayerView {
         });
         this.layer.add(shipColorLabel);
 
-        // Ship Image
+        // This is where we will show the picture of the ship.
         const shipImage = new Konva.Image({
-            x: 500,
-            y: 200,
+            x: 450,
+            y: 150,
             width: 150,
             height: 150,
         });
         this.layer.add(shipImage);
 
-        // Load the ship image from the public folder.
+        // We get the ship picture from our files.
         const imageObj = new Image();
         imageObj.onload = () => {
+            // When the picture is ready, we put it on the screen.
             shipImage.image(imageObj);
             this.layer.batchDraw();
         };
-        imageObj.src = '/boat.png'; // Assumes boat.png is in the public folder
+        imageObj.src = '/boat.png'; // The picture is named boat.png
 
-        // Color swatches for the ship
+        // These are the little circles of color you can pick for your ship.
         const shipColors = ['red', 'blue', 'green', '#006400', 'black'];
         shipColors.forEach((color, index) => {
             const colorSwatch = new Konva.Circle({
-                x: 520 + index * 40,
-                y: 370,
+                x: 470 + index * 40,
+                y: 320,
                 radius: 15,
                 fill: color,
+                // If this is the color you picked, we draw a gold border around it.
                 stroke: color === this.model.getShipColor() ? 'gold' : 'black',
                 strokeWidth: color === this.model.getShipColor() ? 4 : 2,
             });
             this.layer.add(colorSwatch);
         });
 
-        // "CHOOSE YOUR AVATAR" Label
+        // This is the label that says "CHOOSE YOUR CHARCTER".
         const avatarLabel = new Konva.Text({
-            x: this.stage.width() / 2 - 100,
-            y: 420,
-            text: 'CHOOSE YOUR AVATAR',
+            x: 0,
+            y: 380,
+            width: this.stage.width(),
+            text: 'CHOOSE YOUR CHARCTER',
             fontSize: 20,
             fontFamily: 'Calibri',
             fill: 'black',
+            align: 'center',
         });
         this.layer.add(avatarLabel);
 
-        // Avatar Placeholders
+        // This is the box for the boy avatar.
         const pirateAvatar = new Konva.Rect({
-            x: this.stage.width() / 2 - 150,
-            y: 460,
+            x: this.stage.width() / 2 - 120,
+            y: 420,
             width: 100,
             height: 100,
             fill: 'lightblue',
@@ -171,16 +191,18 @@ export class PlayerView {
         });
         this.layer.add(pirateAvatar);
 
+        // This is the word "Boy" under the box.
         const pirateText = new Konva.Text({
-            x: this.stage.width() / 2 - 130,
-            y: 500,
+            x: this.stage.width() / 2 - 90,
+            y: 530,
             text: 'Boy',
         });
         this.layer.add(pirateText);
 
+        // This is the box for the girl avatar.
         const girlAvatar = new Konva.Rect({
-            x: this.stage.width() / 2 + 50,
-            y: 460,
+            x: this.stage.width() / 2 + 20,
+            y: 420,
             width: 100,
             height: 100,
             fill: 'lightpink',
@@ -191,37 +213,40 @@ export class PlayerView {
         });
         this.layer.add(girlAvatar);
 
+        // This is the word "Girl" under the box.
         const girlText = new Konva.Text({
-            x: this.stage.width() / 2 + 80,
-            y: 500,
+            x: this.stage.width() / 2 + 50,
+            y: 530,
             text: 'Girl',
         });
         this.layer.add(girlText);
 
-        // Skin tone swatches
-        const skinTones = ['#FFDFC4', '#E0AC87', '#C68642', '#8D5524', '#61380B', '#3a2d27'];
-        skinTones.forEach((color, index) => {
-            const colorSwatch = new Konva.Circle({
-                x: this.stage.width() / 2 - 100 + index * 40,
-                y: 590,
-                radius: 15,
-                fill: color,
-                stroke: 'black',
-                strokeWidth: 2,
-                name: 'skinTone',
+            // These are the little circles of color for the skin tone.
+            const skinTones = ['#FFDFC4', '#E0AC87', '#C68642', '#8D5524', '#61380B', '#3a2d27'];
+            const startX = (this.stage.width() - (skinTones.length * 40 - 20)) / 2; // Center the swatches
+            skinTones.forEach((color, index) => {
+                const colorSwatch = new Konva.Circle({
+                    x: startX + index * 40,
+                    y: 570,
+                    radius: 15,
+                    fill: color,
+                    stroke: 'black',
+                    strokeWidth: 2,
+                    name: 'skinTone',
+                });
+                this.layer.add(colorSwatch);
             });
-            this.layer.add(colorSwatch);
-        });
 
 
-        // "START TREASURE HUNT" Button
+        // This is the big button at the bottom to start the game.
         const startButton = new Konva.Label({
-            x: this.stage.width() / 2 - 150,
-            y: this.stage.height() - 100,
+            x: this.stage.width() / 2 - 75, // Center the button
+            y: this.stage.height() - 70,
         });
 
+        // We give the button a brown background and a shadow to make it look cool.
         startButton.add(new Konva.Tag({
-            fill: '#8B4513', // A brown color for the button
+            fill: '#8B4513',
             lineJoin: 'round',
             shadowColor: 'black',
             shadowBlur: 10,
@@ -230,8 +255,9 @@ export class PlayerView {
             cornerRadius: 10,
         }));
 
+        // This is the text on the button.
         startButton.add(new Konva.Text({
-            text: 'START TREASURE HUNT',
+            text: 'START GAME',
             fontFamily: 'Calibri',
             fontSize: 24,
             padding: 15,
@@ -239,21 +265,25 @@ export class PlayerView {
         }));
         this.layer.add(startButton);
 
-        // The view itself does not handle clicks. It just creates the button.
-        // The Controller will be responsible for adding event listeners.
+        // The screen doesn't do anything when you click the button.
+        // It waits for the Controller to tell it what to do.
     }
 
-    // --- Methods to be called by the Controller ---
+    // --- These functions are for the Controller to use ---
 
     /**
-     * Binds a click event handler to the ship color swatches.
-     * @param handler The function to execute when a color swatch is clicked.
+     * This tells the screen what to do when you click on a ship color.
+     * @param handler This is the function the Controller gives us to run.
      */
-    public bindShipColorSelection(handler: (color: string) => void) {
+    public ShipColorSelection(handler: (color: string) => void) {
+        // We find all the circles on the screen.
         this.layer.find('Circle').forEach(circle => {
+            // When you click on a circle...
             circle.on('click', () => {
+                // ...we get its color...
                 const color = circle.fill();
                 if (color) {
+                    // ...and we run the function the Controller gave us.
                     handler(color);
                 }
             });
@@ -261,20 +291,24 @@ export class PlayerView {
     }
 
     /**
-     * Binds a click event handler to the start button.
-     * @param handler The function to execute when the start button is clicked.
+     * This tells the screen what to do when you click the start button.
+     * @param handler This is the function the Controller gives us to run.
      */
-    public bindStartGame(handler: () => void) {
+    public StartGame(handler: () => void) {
+        // We find the button and tell it to run the Controller's function when it's clicked.
         this.layer.findOne('Label').on('click', handler);
     }
 
     /**
-     * Binds a click event handler to the avatar selection boxes.
-     * @param handler The function to execute when an avatar is clicked.
+     * This tells the screen what to do when you click on an avatar box.
+     * @param handler This is the function the Controller gives us to run.
      */
-    public bindAvatarSelection(handler: (avatar: string) => void) {
+    public AvatarSelection(handler: (avatar: string) => void) {
+        // We find all the rectangles on the screen.
         this.layer.find('Rect').forEach(rect => {
+            // If the rectangle is an avatar box...
             if (rect.getAttr('name') === 'avatar') {
+                // ...we tell it to run the Controller's function when it's clicked.
                 rect.on('click', () => {
                     handler(rect.getAttr('avatarType'));
                 });
@@ -283,12 +317,15 @@ export class PlayerView {
     }
 
     /**
-     * Binds a click event handler to the skin tone swatches.
-     * @param handler The function to execute when a skin tone is clicked.
+     * This tells the screen what to do when you click on a skin tone color.
+     * @param handler This is the function the Controller gives us to run.
      */
-    public bindSkinToneSelection(handler: (color: string) => void) {
+    public SkinToneSelection(handler: (color: string) => void) {
+        // We find all the circles on the screen.
         this.layer.find('Circle').forEach(circle => {
+            // If the circle is a skin tone circle...
             if (circle.getAttr('name') === 'skinTone') {
+                // ...we tell it to run the Controller's function when it's clicked.
                 circle.on('click', () => {
                     const color = circle.fill();
                     if (color) {
