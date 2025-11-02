@@ -166,6 +166,8 @@ export class PlayerView {
             fill: 'lightblue',
             stroke: 'black',
             strokeWidth: 2,
+            name: 'avatar',
+            avatarType: 'pirate',
         });
         this.layer.add(pirateAvatar);
 
@@ -184,6 +186,8 @@ export class PlayerView {
             fill: 'lightpink',
             stroke: 'black',
             strokeWidth: 2,
+            name: 'avatar',
+            avatarType: 'girl',
         });
         this.layer.add(girlAvatar);
 
@@ -204,6 +208,7 @@ export class PlayerView {
                 fill: color,
                 stroke: 'black',
                 strokeWidth: 2,
+                name: 'skinTone',
             });
             this.layer.add(colorSwatch);
         });
@@ -261,6 +266,37 @@ export class PlayerView {
      */
     public bindStartGame(handler: () => void) {
         this.layer.findOne('Label').on('click', handler);
+    }
+
+    /**
+     * Binds a click event handler to the avatar selection boxes.
+     * @param handler The function to execute when an avatar is clicked.
+     */
+    public bindAvatarSelection(handler: (avatar: string) => void) {
+        this.layer.find('Rect').forEach(rect => {
+            if (rect.getAttr('name') === 'avatar') {
+                rect.on('click', () => {
+                    handler(rect.getAttr('avatarType'));
+                });
+            }
+        });
+    }
+
+    /**
+     * Binds a click event handler to the skin tone swatches.
+     * @param handler The function to execute when a skin tone is clicked.
+     */
+    public bindSkinToneSelection(handler: (color: string) => void) {
+        this.layer.find('Circle').forEach(circle => {
+            if (circle.getAttr('name') === 'skinTone') {
+                circle.on('click', () => {
+                    const color = circle.fill();
+                    if (color) {
+                        handler(color);
+                    }
+                });
+            }
+        });
     }
 }
 

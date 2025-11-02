@@ -8,15 +8,16 @@ export class PlayerModel {
     private playerName: string;
     private shipColor: string;
     private avatar: string; // Could be an enum or a more complex object
+    private skinTone: string;
 
     constructor() {
         // Initialize with default values
         this.playerName = '';
         this.shipColor = 'black'; // Default ship color
         this.avatar = 'pirate'; // Default avatar
+        this.skinTone = '#FFDFC4'; // Default skin tone
     }
 
-    // --- Getters and Setters for the properties ---
 
     public setPlayerName(name: string) {
         this.playerName = name;
@@ -40,5 +41,13 @@ export class PlayerModel {
 
     public getAvatar(): string {
         return this.avatar;
+    }
+
+    public setSkinTone(color: string) {
+        this.skinTone = color;
+    }
+
+    public getSkinTone(): string {
+        return this.skinTone;
     }
 }

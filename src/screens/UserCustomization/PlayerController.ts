@@ -21,6 +21,8 @@ export class PlayerController {
 
         // Bind the view's event handlers to the controller's methods.
         this.view.bindShipColorSelection(this.handleShipColorSelection);
+        this.view.bindAvatarSelection(this.handleAvatarSelection);
+        this.view.bindSkinToneSelection(this.handleSkinToneSelection);
         this.view.bindStartGame(this.handleStartGame);
     }
 
@@ -44,6 +46,24 @@ export class PlayerController {
         this.model.setShipColor(color);
 
         // Tell the view to re-render to show the new selection.
+        this.view.render();
+    };
+
+    /**
+     * Handles the selection of an avatar.
+     * @param avatar The avatar type that was selected.
+     */
+    private handleAvatarSelection = (avatar: string) => {
+        this.model.setAvatar(avatar);
+        this.view.render();
+    };
+
+    /**
+     * Handles the selection of a skin tone.
+     * @param color The color that was selected.
+     */
+    private handleSkinToneSelection = (color: string) => {
+        this.model.setSkinTone(color);
         this.view.render();
     };
 
