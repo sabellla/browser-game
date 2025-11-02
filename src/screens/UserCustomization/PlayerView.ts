@@ -46,13 +46,14 @@ export class PlayerView {
      * Creates and draws all the visual elements on the screen.
      */
     private draw() {
-        // Create a background. In a real application, this could be an image.
+        // Create a background scroll image placeholder
         const background = new Konva.Rect({
-            x: 0,
-            y: 0,
-            width: this.stage.width(),
-            height: this.stage.height(),
-            fill: '#f0f0f0', // A light gray background
+            x: 50,
+            y: 20,
+            width: this.stage.width() - 100,
+            height: this.stage.height() - 40,
+            fill: '#D2B48C', // A tan color for the scroll
+            cornerRadius: 10,
         });
         this.layer.add(background);
 
@@ -79,6 +80,29 @@ export class PlayerView {
             fill: 'black',
         });
         this.layer.add(captainNameLabel);
+
+        // Captain's Name Input Placeholder
+        const nameInput = new Konva.Rect({
+            x: 100,
+            y: 180,
+            width: 300,
+            height: 40,
+            fill: 'white',
+            stroke: 'black',
+            strokeWidth: 2,
+            cornerRadius: 5,
+        });
+        this.layer.add(nameInput);
+
+        const nameInputText = new Konva.Text({
+            x: 110,
+            y: 190,
+            text: 'Enter your name...',
+            fontSize: 18,
+            fontFamily: 'Calibri',
+            fill: 'gray',
+        });
+        this.layer.add(nameInputText);
 
         // "SHIP COLOR" Label
         const shipColorLabel = new Konva.Text({
@@ -109,7 +133,7 @@ export class PlayerView {
         imageObj.src = '/boat.png'; // Assumes boat.png is in the public folder
 
         // Color swatches for the ship
-        const shipColors = ['red', 'blue', 'green', '#654321', 'black'];
+        const shipColors = ['red', 'blue', 'green', '#006400', 'black'];
         shipColors.forEach((color, index) => {
             const colorSwatch = new Konva.Circle({
                 x: 520 + index * 40,
@@ -124,14 +148,66 @@ export class PlayerView {
 
         // "CHOOSE YOUR AVATAR" Label
         const avatarLabel = new Konva.Text({
-            x: 100,
-            y: 450,
+            x: this.stage.width() / 2 - 100,
+            y: 420,
             text: 'CHOOSE YOUR AVATAR',
             fontSize: 20,
             fontFamily: 'Calibri',
             fill: 'black',
         });
         this.layer.add(avatarLabel);
+
+        // Avatar Placeholders
+        const pirateAvatar = new Konva.Rect({
+            x: this.stage.width() / 2 - 150,
+            y: 460,
+            width: 100,
+            height: 100,
+            fill: 'lightblue',
+            stroke: 'black',
+            strokeWidth: 2,
+        });
+        this.layer.add(pirateAvatar);
+
+        const pirateText = new Konva.Text({
+            x: this.stage.width() / 2 - 130,
+            y: 500,
+            text: 'Pirate',
+        });
+        this.layer.add(pirateText);
+
+        const girlAvatar = new Konva.Rect({
+            x: this.stage.width() / 2 + 50,
+            y: 460,
+            width: 100,
+            height: 100,
+            fill: 'lightpink',
+            stroke: 'black',
+            strokeWidth: 2,
+        });
+        this.layer.add(girlAvatar);
+
+        const girlText = new Konva.Text({
+            x: this.stage.width() / 2 + 80,
+            y: 500,
+            text: 'Girl',
+        });
+        this.layer.add(girlText);
+
+        // Skin tone swatches
+        const skinTones = ['#FFDFC4', '#E0AC87', '#C68642', '#8D5524', '#61380B', '#3a2d27'];
+        skinTones.forEach((color, index) => {
+            const colorSwatch = new Konva.Circle({
+                x: this.stage.width() / 2 - 100 + index * 40,
+                y: 590,
+                radius: 15,
+                fill: color,
+                stroke: 'black',
+                strokeWidth: 2,
+            });
+            this.layer.add(colorSwatch);
+        });
+
 
         // "START TREASURE HUNT" Button
         const startButton = new Konva.Label({
@@ -140,12 +216,13 @@ export class PlayerView {
         });
 
         startButton.add(new Konva.Tag({
-            fill: 'green',
+            fill: '#8B4513', // A brown color for the button
             lineJoin: 'round',
             shadowColor: 'black',
             shadowBlur: 10,
             shadowOffset: { x: 10, y: 10 },
             shadowOpacity: 0.5,
+            cornerRadius: 10,
         }));
 
         startButton.add(new Konva.Text({
