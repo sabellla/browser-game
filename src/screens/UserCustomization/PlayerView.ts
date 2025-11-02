@@ -174,7 +174,7 @@ export class PlayerView {
         const pirateText = new Konva.Text({
             x: this.stage.width() / 2 - 130,
             y: 500,
-            text: 'Pirate',
+            text: 'Boy',
         });
         this.layer.add(pirateText);
 
