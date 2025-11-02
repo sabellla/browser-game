@@ -75,7 +75,7 @@ export class PlayerView {
         // This is the title at the top of the screen.
         const title = new Konva.Text({
             x: 0,
-            y: 30,
+            y: 20,
             width: this.stage.width(),
             text: 'PERSONALIZE YOUR ADVENTURE',
             fontSize: 30,
@@ -88,7 +88,7 @@ export class PlayerView {
         // This is the label that says "CAPTAIN'S NAME".
         const captainNameLabel = new Konva.Text({
             x: 50,
-            y: 100,
+            y: 80,
             text: "CAPTAIN'S NAME",
             fontSize: 20,
             fontFamily: 'Calibri',
@@ -99,7 +99,7 @@ export class PlayerView {
         // This is the box where you can type your name.
         const nameInput = new Konva.Rect({
             x: 50,
-            y: 130,
+            y: 110,
             width: 300,
             height: 40,
             fill: 'white',
@@ -112,7 +112,7 @@ export class PlayerView {
         // This is the gray text inside the name box.
         const nameInputText = new Konva.Text({
             x: 60,
-            y: 140,
+            y: 120,
             text: 'Enter your name...',
             fontSize: 18,
             fontFamily: 'Calibri',
@@ -123,7 +123,7 @@ export class PlayerView {
         // This is the label that says "SHIP COLOR".
         const shipColorLabel = new Konva.Text({
             x: 450,
-            y: 100,
+            y: 80,
             text: 'SHIP COLOR',
             fontSize: 20,
             fontFamily: 'Calibri',
@@ -134,7 +134,7 @@ export class PlayerView {
         // This is where we will show the picture of the ship.
         const shipImage = new Konva.Image({
             x: 450,
-            y: 150,
+            y: 110,
             width: 150,
             height: 150,
         });
@@ -154,7 +154,7 @@ export class PlayerView {
         shipColors.forEach((color, index) => {
             const colorSwatch = new Konva.Circle({
                 x: 470 + index * 40,
-                y: 320,
+                y: 280,
                 radius: 15,
                 fill: color,
                 // If this is the color you picked, we draw a gold border around it.
@@ -167,7 +167,7 @@ export class PlayerView {
         // This is the label that says "CHOOSE YOUR CHARCTER".
         const avatarLabel = new Konva.Text({
             x: 0,
-            y: 380,
+            y: 330,
             width: this.stage.width(),
             text: 'CHOOSE YOUR CHARCTER',
             fontSize: 20,
@@ -180,7 +180,7 @@ export class PlayerView {
         // This is the box for the boy avatar.
         const pirateAvatar = new Konva.Rect({
             x: this.stage.width() / 2 - 120,
-            y: 420,
+            y: 360,
             width: 100,
             height: 100,
             fill: 'lightblue',
@@ -194,7 +194,7 @@ export class PlayerView {
         // This is the word "Boy" under the box.
         const pirateText = new Konva.Text({
             x: this.stage.width() / 2 - 90,
-            y: 530,
+            y: 470,
             text: 'Boy',
         });
         this.layer.add(pirateText);
@@ -202,7 +202,7 @@ export class PlayerView {
         // This is the box for the girl avatar.
         const girlAvatar = new Konva.Rect({
             x: this.stage.width() / 2 + 20,
-            y: 420,
+            y: 360,
             width: 100,
             height: 100,
             fill: 'lightpink',
@@ -216,7 +216,7 @@ export class PlayerView {
         // This is the word "Girl" under the box.
         const girlText = new Konva.Text({
             x: this.stage.width() / 2 + 50,
-            y: 530,
+            y: 470,
             text: 'Girl',
         });
         this.layer.add(girlText);
@@ -227,7 +227,7 @@ export class PlayerView {
             skinTones.forEach((color, index) => {
                 const colorSwatch = new Konva.Circle({
                     x: startX + index * 40,
-                    y: 570,
+                    y: 500,
                     radius: 15,
                     fill: color,
                     stroke: 'black',
@@ -241,7 +241,7 @@ export class PlayerView {
         // This is the big button at the bottom to start the game.
         const startButton = new Konva.Label({
             x: this.stage.width() / 2 - 75, // Center the button
-            y: this.stage.height() - 70,
+            y: 550,
         });
 
         // We give the button a brown background and a shadow to make it look cool.
