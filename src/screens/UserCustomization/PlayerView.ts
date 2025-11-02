@@ -18,6 +18,10 @@ export class PlayerView {
     // This is our box of information.
     private model: PlayerModel;
 
+    private isEditingName: boolean = false;
+    private nameInputText: Konva.Text;
+    private nameInputCursor: Konva.Line;
+
     /**
      * This is a special function that runs when we first create our PlayerView screen.
      * @param containerId This is the name of the box in our webpage where the game will go.
@@ -40,6 +44,24 @@ export class PlayerView {
 
         // We draw everything for the first time.
         this.draw();
+
+        this.stage.on('click', (e) => {
+            if (e.target.getAttr('name') === 'nameInputRect') {
+                this.isEditingName = true;
+                this.nameInputCursor.visible(true);
+                this.layer.batchDraw();
+            } else {
+                this.isEditingName = false;
+                this.nameInputCursor.visible(false);
+                this.layer.batchDraw();
+            }
+        });
+
+        window.addEventListener('keydown', (e) => {
+            if (this.isEditingName) {
+                this.handleNameInput(e);
+            }
+        });
     }
 
     /**
@@ -97,7 +119,7 @@ export class PlayerView {
         this.layer.add(captainNameLabel);
 
         // This is the box where you can type your name.
-        const nameInput = new Konva.Rect({
+        const nameInputRect = new Konva.Rect({
             x: 50,
             y: 110,
             width: 300,
@@ -106,19 +128,31 @@ export class PlayerView {
             stroke: 'black',
             strokeWidth: 2,
             cornerRadius: 5,
+            name: 'nameInputRect',
         });
-        this.layer.add(nameInput);
+        this.layer.add(nameInputRect);
 
-        // This is the gray text inside the name box.
-        const nameInputText = new Konva.Text({
+        // This is the text that will be displayed in the input box
+        this.nameInputText = new Konva.Text({
             x: 60,
             y: 120,
-            text: 'Enter your name...',
+            text: this.model.getPlayerName(),
             fontSize: 18,
             fontFamily: 'Calibri',
-            fill: 'gray',
+            fill: 'black',
         });
-        this.layer.add(nameInputText);
+        this.layer.add(this.nameInputText);
+
+        // This is the cursor for the input box
+        this.nameInputCursor = new Konva.Line({
+            points: [60, 115, 60, 145],
+            stroke: 'black',
+            strokeWidth: 1,
+            visible: false,
+        });
+        this.layer.add(this.nameInputCursor);
+
+        this.startCursorAnimation();
 
         // This is the label that says "SHIP COLOR".
         const shipColorLabel = new Konva.Text({
@@ -178,7 +212,7 @@ export class PlayerView {
         this.layer.add(avatarLabel);
 
         // This is the box for the boy avatar.
-        const pirateAvatar = new Konva.Rect({
+        const maleAvatar = new Konva.Rect({
             x: this.stage.width() / 2 - 120,
             y: 360,
             width: 100,
@@ -187,20 +221,20 @@ export class PlayerView {
             stroke: 'black',
             strokeWidth: 2,
             name: 'avatar',
-            avatarType: 'pirate',
+            avatarType: 'male',
         });
-        this.layer.add(pirateAvatar);
+        this.layer.add(maleAvatar);
 
         // This is the word "Boy" under the box.
-        const pirateText = new Konva.Text({
+        const maleText = new Konva.Text({
             x: this.stage.width() / 2 - 90,
             y: 470,
-            text: 'Boy',
+            text: 'Male',
         });
-        this.layer.add(pirateText);
+        this.layer.add(maleText);
 
         // This is the box for the girl avatar.
-        const girlAvatar = new Konva.Rect({
+        const femaleAvatar = new Konva.Rect({
             x: this.stage.width() / 2 + 20,
             y: 360,
             width: 100,
@@ -209,17 +243,17 @@ export class PlayerView {
             stroke: 'black',
             strokeWidth: 2,
             name: 'avatar',
-            avatarType: 'girl',
+            avatarType: 'female',
         });
-        this.layer.add(girlAvatar);
+        this.layer.add(femaleAvatar);
 
         // This is the word "Girl" under the box.
-        const girlText = new Konva.Text({
+        const femaleText = new Konva.Text({
             x: this.stage.width() / 2 + 50,
             y: 470,
-            text: 'Girl',
+            text: 'Female',
         });
-        this.layer.add(girlText);
+        this.layer.add(femaleText);
 
             // These are the little circles of color for the skin tone.
             const skinTones = ['#FFDFC4', '#E0AC87', '#C68642', '#8D5524', '#61380B', '#3a2d27'];
@@ -227,7 +261,7 @@ export class PlayerView {
             skinTones.forEach((color, index) => {
                 const colorSwatch = new Konva.Circle({
                     x: startX + index * 40,
-                    y: 500,
+                    y: 510,
                     radius: 15,
                     fill: color,
                     stroke: 'black',
@@ -241,7 +275,7 @@ export class PlayerView {
         // This is the big button at the bottom to start the game.
         const startButton = new Konva.Label({
             x: this.stage.width() / 2 - 75, // Center the button
-            y: 550,
+            y: 540,
         });
 
         // We give the button a brown background and a shadow to make it look cool.
@@ -267,6 +301,39 @@ export class PlayerView {
 
         // The screen doesn't do anything when you click the button.
         // It waits for the Controller to tell it what to do.
+    }
+
+    private handleNameInput(e: KeyboardEvent) {
+        if (e.key === 'Backspace') {
+            const currentText = this.nameInputText.text();
+            this.nameInputText.text(currentText.slice(0, -1));
+        } else if (e.key.length === 1) {
+            this.nameInputText.text(this.nameInputText.text() + e.key);
+        }
+        this.updateCursorPosition();
+        this.layer.batchDraw();
+    }
+
+    private updateCursorPosition() {
+        const textWidth = this.nameInputText.width();
+        this.nameInputCursor.x(60 + textWidth);
+    }
+
+    private startCursorAnimation() {
+        const anim = new Konva.Animation(() => {
+            // The cursor should only be visible when isEditingName is true
+            if (!this.isEditingName) {
+                this.nameInputCursor.visible(false);
+                return;
+            }
+            // Blink the cursor
+            this.nameInputCursor.visible(!this.nameInputCursor.visible());
+        }, this.layer);
+        anim.start();
+    }
+
+    public getPlayerName() {
+        return this.nameInputText.text();
     }
 
     // --- These functions are for the Controller to use ---
