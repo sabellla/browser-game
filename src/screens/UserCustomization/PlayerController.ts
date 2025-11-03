@@ -60,7 +60,8 @@ export class PlayerController {
         this.model.setShipColor(color);
 
         // We tell the screen (View) to show the new color you picked.
-        this.view.render();
+        this.view.updateShipImage(color);
+        this.view.highlightSelectedColor(color);
     };
 
     /**

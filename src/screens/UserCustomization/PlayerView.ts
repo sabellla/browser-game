@@ -45,6 +45,9 @@ export class PlayerView {
 
         // We draw everything for the first time.
         this.draw();
+        this.stage.on('click', (e) => {
+        console.log('Stage clicked:', e.target.name());
+        });
 
         // This is like telling the computer to listen for clicks on the paper.
         this.stage.on('click', (e) => {
@@ -89,6 +92,47 @@ export class PlayerView {
         // This tells the screen to hurry up and show the new drawings.
         this.layer.batchDraw();
     }
+
+    /**
+     * This function updates the ship image when the player picks a new color.
+     * @param color The new ship color to show.
+    */
+        public updateShipImage(color: string) {
+
+        const shipImage = this.layer.findOne('.shipImage') as Konva.Image;
+        if (!shipImage) return;
+
+        let shipImageSrc = '/boat.png';
+        if (color === 'green') shipImageSrc = '/ship (4).png';
+        else if (color === 'blue') shipImageSrc = '/ship (5).png';
+        else if (color === 'yellow') shipImageSrc = '/ship (6).png';
+
+        const imageObj = new Image();
+        imageObj.onload = () => {
+            shipImage.image(imageObj);
+            this.layer.batchDraw();
+        };
+        imageObj.src = shipImageSrc;
+        
+        }
+        
+        public highlightSelectedColor(selectedColor: string) {
+            const circles = this.layer.find('.shipColor') as Konva.Circle[];
+
+            circles.forEach((circle) => {
+                const color = circle.fill();
+                if (color === selectedColor) {
+                circle.stroke('gold');
+                circle.strokeWidth(4);
+                } else {
+                circle.stroke('black');
+                circle.strokeWidth(2);
+                }
+            });
+
+            this.layer.batchDraw();
+        }
+
 
     /**
      * This is where we draw all the shapes and words on the screen.
@@ -180,12 +224,16 @@ export class PlayerView {
         this.layer.add(shipColorLabel);
 
         // This is where we will show the picture of the ship.
+        const placeholder = new Image();
         const shipImage = new Konva.Image({
             x: 450,
             y: 110,
             width: 150,
             height: 150,
+            name: 'shipImage',
+            image: placeholder
         });
+
         this.layer.add(shipImage);
 
         // We get the ship picture from our files.
@@ -195,12 +243,23 @@ export class PlayerView {
             shipImage.image(imageObj);
             this.layer.batchDraw();
         };
-        imageObj.src = '/boat.png'; // The picture is named boat.png
+
+        // We look at the color the player picked and get the right picture for it.
+        let shipImageSrc = '/boat.png'; // This is the picture we use if we can't find the right one.
+        if (this.model.getShipColor() === 'green') {
+            shipImageSrc = '/ship (4).png'; // If the player picked green, we use the green ship picture.
+        } else if (this.model.getShipColor() === 'blue') {
+            shipImageSrc = '/ship (5).png'; // If the player picked blue, we use the blue ship picture.
+        } else if (this.model.getShipColor() === 'yellow') {
+            shipImageSrc = '/ship (6).png'; // If the player picked yellow, we use the yellow ship picture.
+        }
+        // We have to set the picture source after we tell the computer what to do when the picture is ready.
+        imageObj.src = shipImageSrc;
 
         // These are the little circles of color you can pick for your ship.
-        const shipColors = ['red', 'blue', 'green', '#006400', 'black'];
+        const shipColors = ['green', 'blue', 'yellow'];
         shipColors.forEach((color, index) => {
-            const colorSwatch = new Konva.Circle({
+            const colorCircles = new Konva.Circle({
                 x: 470 + index * 40,
                 y: 280,
                 radius: 15,
@@ -208,8 +267,9 @@ export class PlayerView {
                 // If this is the color you picked, we draw a gold border around it.
                 stroke: color === this.model.getShipColor() ? 'gold' : 'black',
                 strokeWidth: color === this.model.getShipColor() ? 4 : 2,
+                name: 'shipColor'
             });
-            this.layer.add(colorSwatch);
+            this.layer.add(colorCircles);
         });
 
         // This is the label that says "CHOOSE YOUR CHARCTER".
@@ -269,21 +329,6 @@ export class PlayerView {
         });
         this.layer.add(femaleText);
 
-            // These are the little circles of color for the skin tone.
-            const skinTones = ['#FFDFC4', '#E0AC87', '#C68642', '#8D5524', '#61380B', '#3a2d27'];
-            const startX = (this.stage.width() - (skinTones.length * 40 - 20)) / 2; // Center the swatches
-            skinTones.forEach((color, index) => {
-                const colorSwatch = new Konva.Circle({
-                    x: startX + index * 40,
-                    y: 510,
-                    radius: 15,
-                    fill: color,
-                    stroke: 'black',
-                    strokeWidth: 2,
-                    name: 'skinTone',
-                });
-                this.layer.add(colorSwatch);
-            });
 
 
         // This is the big button at the bottom to start the game.
@@ -373,11 +418,12 @@ export class PlayerView {
      */
     public ShipColorSelection(handler: (color: string) => void) {
         // We find all the circles on the screen.
-        this.layer.find('Circle').forEach(circle => {
+        this.layer.find('.shipColor').forEach(node => {
+            const circle = node as Konva.Circle
             // When you click on a circle...
             circle.on('click', () => {
                 // ...we get its color...
-                const color = circle.fill();
+                const color = circle.fill() as string;
                 if (color) {
                     // ...and we run the function the Controller gave us.
                     handler(color);
