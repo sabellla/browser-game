@@ -97,15 +97,38 @@ export class PlayerView {
      * This function updates the ship image when the player picks a new color.
      * @param color The new ship color to show.
     */
-        public updateShipImage(color: string) {
-
-        const shipImage = this.layer.findOne('.shipImage') as Konva.Rect;
+    /**
+     * This function updates the ship image when the player picks a new color.
+     * @param color The new ship color to show.
+    */
+    public updateShipImage(color: string) {
+        // We find the ship image on the screen.
+        const shipImage = this.layer.findOne('.shipImage') as Konva.Image;
+        // If we can't find the ship image, we stop.
         if (!shipImage) return;
 
-        shipImage.fill(color);
-        this.layer.batchDraw();
-        
+        // We figure out which picture to use based on the color the player picked.
+        let shipImageSrc = '/boat.png'; // This is the default picture.
+        if (color === 'green') {
+            shipImageSrc = '/ship(4).png'; // If the player picked green, we use the green ship picture.
+        } else if (color === 'blue') {
+            shipImageSrc = '/ship(5).png'; // If the player picked blue, we use the blue ship picture.
+        } else if (color === 'yellow') {
+            shipImageSrc = '/ship(6).png'; // If the player picked yellow, we use the yellow ship picture.
         }
+
+        // We create a new image object.
+        const imageObj = new Image();
+        // We tell the computer what to do when the picture is ready.
+        imageObj.onload = () => {
+            // When the picture is ready, we put it on the screen.
+            shipImage.image(imageObj);
+            // We tell the screen to hurry up and show the new drawings.
+            this.layer.batchDraw();
+        };
+        // We tell the computer where to find the picture.
+        imageObj.src = shipImageSrc;
+    }
         
         public highlightSelectedColor(selectedColor: string) {
             const circles = this.layer.find('.shipColor') as Konva.Circle[];
@@ -215,15 +238,17 @@ export class PlayerView {
         this.layer.add(shipColorLabel);
 
         // This is where we will show the picture of the ship.
-        const shipImage = new Konva.Rect({
-            x: 450,
-            y: 110,
-            width: 150,
-            height: 150,
-            fill: 'black',
-            name: 'shipImage',
+        Konva.Image.fromURL('/boat.png', (shipImage) => {
+            shipImage.setAttrs({
+                x: 450,
+                y: 110,
+                width: 150,
+                height: 150,
+                name: 'shipImage',
+            });
+            this.layer.add(shipImage);
+            this.layer.batchDraw();
         });
-        this.layer.add(shipImage);
 
         // These are the little circles of color you can pick for your ship.
         const shipColors = ['green', 'blue', 'yellow'];
