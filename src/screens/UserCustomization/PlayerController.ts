@@ -75,16 +75,6 @@ export class PlayerController {
         this.view.render();
     };
 
-    /**
-     * This function runs when you pick a skin tone.
-     * @param color This is the color you picked for the skin.
-     */
-    private handleSkinToneSelection = (color: string) => {
-        // We tell our box of information (Model) to save the new skin tone.
-        this.model.setSkinTone(color);
-        // We tell the screen (View) to show the new skin tone you picked.
-        this.view.render();
-    };
 
     /**
      * This function runs when you click the "Start Game" button.
