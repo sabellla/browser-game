@@ -108,13 +108,15 @@ export class PlayerView {
         if (!shipImage) return;
 
         // We figure out which picture to use based on the color the player picked.
-        let shipImageSrc = '/boat.png'; // This is the default picture.
+        let shipImageSrc = '/ship(1).png'; // This is the default picture.
         if (color === 'green') {
             shipImageSrc = '/ship(4).png'; // If the player picked green, we use the green ship picture.
         } else if (color === 'blue') {
             shipImageSrc = '/ship(5).png'; // If the player picked blue, we use the blue ship picture.
         } else if (color === 'yellow') {
             shipImageSrc = '/ship(6).png'; // If the player picked yellow, we use the yellow ship picture.
+        } else if (color === 'white') {
+            shipImageSrc = '/ship(1).png'; // If the player picked white, we use the default ship picture.
         }
 
         // We create a new image object.
@@ -238,20 +240,18 @@ export class PlayerView {
         this.layer.add(shipColorLabel);
 
         // This is where we will show the picture of the ship.
-        Konva.Image.fromURL('/boat.png', (shipImage) => {
-            shipImage.setAttrs({
-                x: 450,
-                y: 110,
-                width: 150,
-                height: 150,
-                name: 'shipImage',
-            });
-            this.layer.add(shipImage);
-            this.layer.batchDraw();
+        const shipImage = new Konva.Image({
+            x: 450,
+            y: 110,
+            width: 150,
+            height: 150,
+            name: 'shipImage',
         });
+        this.layer.add(shipImage);
+        this.updateShipImage('white');
 
         // These are the little circles of color you can pick for your ship.
-        const shipColors = ['green', 'blue', 'yellow'];
+        const shipColors = ['white', 'green', 'blue', 'yellow'];
         shipColors.forEach((color, index) => {
             const colorCircles = new Konva.Circle({
                 x: 470 + index * 40,
@@ -280,18 +280,18 @@ export class PlayerView {
         this.layer.add(avatarLabel);
 
         // This is the box for the male avatar.
-        const maleAvatar = new Konva.Rect({
-            x: this.stage.width() / 2 - 120,
-            y: 360,
-            width: 100,
-            height: 100,
-            fill: 'lightblue',
-            stroke: 'black',
-            strokeWidth: 2,
-            name: 'avatar',
-            avatarType: 'male',
+        Konva.Image.fromURL('/boypirate.png', (maleAvatar) => {
+            maleAvatar.setAttrs({
+                x: this.stage.width() / 2 - 120,
+                y: 360,
+                width: 100,
+                height: 100,
+                name: 'avatar',
+                avatarType: 'male',
+            });
+            this.layer.add(maleAvatar);
+            this.layer.batchDraw();
         });
-        this.layer.add(maleAvatar);
 
         // This is the word "Male" under the box.
         const maleText = new Konva.Text({
@@ -302,18 +302,18 @@ export class PlayerView {
         this.layer.add(maleText);
 
         // This is the box for the female avatar.
-        const femaleAvatar = new Konva.Rect({
-            x: this.stage.width() / 2 + 20,
-            y: 360,
-            width: 100,
-            height: 100,
-            fill: 'lightpink',
-            stroke: 'black',
-            strokeWidth: 2,
-            name: 'avatar',
-            avatarType: 'female',
+        Konva.Image.fromURL('/girlpirate.png', (femaleAvatar) => {
+            femaleAvatar.setAttrs({
+                x: this.stage.width() / 2 + 20,
+                y: 360,
+                width: 100,
+                height: 100,
+                name: 'avatar',
+                avatarType: 'female',
+            });
+            this.layer.add(femaleAvatar);
+            this.layer.batchDraw();
         });
-        this.layer.add(femaleAvatar);
 
         // This is the word "Female" under the box.
         const femaleText = new Konva.Text({
