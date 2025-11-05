@@ -31,6 +31,7 @@ document.body.appendChild(gameContainer);
 let menuController: MenuController | null = null;
 let firstGameController: FirstGameController | null = null;
 let playerController: PlayerController | null = null;
+let instructionsController: HowtoplayController | null = null;
 
 // Initialize menu
 function initializeMenu() {
@@ -79,40 +80,6 @@ function startGame() {
 
     firstGameController = new FirstGameController(canvas);
     firstGameController.start();
-let instructionsController: HowtoplayController | null = null;
-
-// Initialize menu
-function initializeMenu() {
-  // Clean up any existing controllers
-  firstGameController = null;
-  instructionsController = null;
-
-  // Show canvas, hide game container
-  canvas.style.display = "block";
-  gameContainer.style.display = "none";
-
-  menuController = new MenuController(
-    canvas,
-    startGame, // Called when "Start Game" is clicked
-    showHowTo // Called when "How To" is clicked
-  );
-  menuController.start();
-}
-
-// Start game function
-function startGame() {
-  // Dispose menu listeners and switch to first game
-  if (menuController) {
-    menuController.dispose();
-    menuController = null;
-  }
-
-  // Hide game container, show canvas
-  gameContainer.style.display = "none";
-  canvas.style.display = "block";
-
-  firstGameController = new FirstGameController(canvas);
-  firstGameController.start();
 }
 
 // Show how to play function
