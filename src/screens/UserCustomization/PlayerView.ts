@@ -446,25 +446,7 @@ export class PlayerView {
         });
     }
 
-    /**
-     * This tells the screen what to do when you click on a skin tone color.
-     * @param handler This is the function the Controller gives us to run.
-     */
-    public SkinToneSelection(handler: (color: string) => void) {
-        // We find all the circles on the screen.
-        this.layer.find('Circle').forEach(circle => {
-            // If the circle is a skin tone circle...
-            if (circle.getAttr('name') === 'skinTone') {
-                // ...we tell it to run the Controller's function when it's clicked.
-                circle.on('click', () => {
-                    const color = circle.fill();
-                    if (color) {
-                        handler(color);
-                    }
-                });
-            }
-        });
-    }
+
 }
 
 
