@@ -37,6 +37,17 @@ let instructionsController: HowtoplayController | null = null;
 let game2InstructionsController: Game2InstructionsController | null = null; // remove later
 // Store player data from customization
 let playerData: { name: string; shipColor: string } | null = null;
+// Track if user has viewed instructions through "How To" button
+let hasViewedInstructionsViaHowTo: boolean = false;
+
+// localStorage key for tracking if instructions have been shown
+const INSTRUCTIONS_VIEWED_KEY = "piratesLinearSeas_firstGameInstructionsViewed";
+
+// Helper function to reset instructions flag (for testing)
+(window as any).resetInstructions = () => {
+  localStorage.removeItem(INSTRUCTIONS_VIEWED_KEY);
+  console.log("✅ Instructions flag reset! Next game will show instructions.");
+};
 
 // Initialize menu
 function initializeMenu() {
@@ -74,7 +85,10 @@ function showUserCustomization() {
 
   // Override the start game handler to capture player data and transition
   playerView.StartGame(() => {
-    // Save player data
+    // IMPORTANT: Save the player's name input to the model first!
+    playerModel.setPlayerName(playerView.getPlayerName());
+
+    // Save player data (including ship color!)
     playerData = {
       name: playerModel.getPlayerName() || "Captain",
       shipColor: playerModel.getShipColor() || "white",
@@ -85,8 +99,18 @@ function showUserCustomization() {
     // Clean up customization screen
     customizationContainer.style.display = "none";
 
-    // Show instructions first, then game
-    showHowTo();
+    // Check if instructions have already been shown
+    const instructionsViewed = localStorage.getItem(INSTRUCTIONS_VIEWED_KEY);
+
+    // If user clicked "How To" from menu, OR instructions haven't been shown yet, show them
+    if (hasViewedInstructionsViaHowTo || !instructionsViewed) {
+      // Mark instructions as viewed
+      localStorage.setItem(INSTRUCTIONS_VIEWED_KEY, "true");
+      showHowTo();
+    } else {
+      // Skip instructions and go straight to game
+      startGame();
+    }
   });
 }
 
@@ -120,6 +144,11 @@ function startGame() {
 // Show how to play function
 function showHowTo() {
   console.log("Showing how to play...");
+
+  // Mark that user viewed instructions via "How To" button from menu
+  hasViewedInstructionsViaHowTo = true;
+  // Also mark in localStorage
+  localStorage.setItem(INSTRUCTIONS_VIEWED_KEY, "true");
 
   // Dispose menu
   if (menuController) {

@@ -15,12 +15,12 @@ export class FirstGameModel {
   public playerName: string = "Captain";
   public playerShipColor: string = "white";
   public playerX: number = -150; // Start off-screen left
-  public playerY: number = 400;
+  public playerY: number = 380; // Lower on screen, on the water
   public playerHealth: number = 4; // 4 hearts
 
   // === Enemy Data ===
   public enemyX: number = 900; // Start off-screen right
-  public enemyY: number = 150; // Top right corner
+  public enemyY: number = 300; // Also on the water, slightly higher than player for depth
   public enemyHealth: number = 4;
 
   // === Wave Animation Data ===
@@ -69,10 +69,10 @@ export class FirstGameModel {
 
   /**
    * Check if intro animation is complete
-   * Player reaches center-left, enemy reaches top-right
+   * Player reaches center-left, enemy reaches upper-right area on water
    */
   public checkIntroComplete(): boolean {
-    if (this.playerX >= 100 && this.enemyX <= 650) {
+    if (this.playerX >= 80 && this.enemyX <= 580) {
       this.introComplete = true;
       this.gameState = "playing";
       return true;
@@ -105,10 +105,10 @@ export class FirstGameModel {
    */
   public reset(): void {
     this.playerX = -150;
-    this.playerY = 400;
+    this.playerY = 380; // Match initial player Y position
     this.playerHealth = 4;
     this.enemyX = 900;
-    this.enemyY = 150;
+    this.enemyY = 300; // Match initial enemy Y position
     this.enemyHealth = 4;
     this.waveTime = 0;
     this.gameState = "intro";
