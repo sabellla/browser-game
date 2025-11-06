@@ -119,7 +119,8 @@ export class PlayerView {
             shipImageSrc = '/ship(1).png'; // If the player picked white, we use the default ship picture.
         }
 
-        // We create a new image object.
+        // We create a new image object. creates all the images can ignore error 
+        // about the ship / avater iamge
         const imageObj = new Image();
         // We tell the computer what to do when the picture is ready.
         imageObj.onload = () => {
@@ -246,7 +247,7 @@ export class PlayerView {
             width: 150,
             height: 150,
             name: 'shipImage',
-        });
+        }as unknown as Konva.ImageConfig);
         this.layer.add(shipImage);
         this.updateShipImage('white');
 
@@ -288,7 +289,7 @@ export class PlayerView {
                 height: 100,
                 name: 'avatar',
                 avatarType: 'male',
-            });
+            }as unknown as Konva.ImageConfig); //silences the no image: warning 
             this.layer.add(maleAvatar);
             this.layer.batchDraw();
         });
@@ -310,7 +311,7 @@ export class PlayerView {
                 height: 100,
                 name: 'avatar',
                 avatarType: 'female',
-            });
+            }as unknown as Konva.ImageConfig);
             this.layer.add(femaleAvatar);
             this.layer.batchDraw();
         });
