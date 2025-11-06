@@ -30,4 +30,3 @@ export class FirstGameView {
 		this.ctx.fillText('TODO: implement gameplay', this.canvas.width / 2, this.canvas.height / 2 + 40);
 	}
 }
-

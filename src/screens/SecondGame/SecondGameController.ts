@@ -1,5 +1,10 @@
+// SecondGameController.ts
 import { SecondGameView } from "./SecondGameView";
 import { REGIONS, type Region } from "./regions";
+
+// NEW: lightweight quiz imports
+import { PUZZLES } from "./quiz/puzzles";
+import { createQuizOverlay } from "./quiz/overlay";
 
 export class SecondGameController {
   private view: SecondGameView;
@@ -10,6 +15,12 @@ export class SecondGameController {
   // camera in image space
   private cam = { cx: 0, cy: 0, scale: 1 };
   private t0 = 0;
+
+  // NEW: quiz overlay + region lookup
+  private overlay = createQuizOverlay();
+  private REGION_BY_ID: Record<string, Region> = Object.fromEntries(
+    REGIONS.map(r => [r.id, r])
+  );
 
   constructor(private canvas: HTMLCanvasElement) {
     this.view = new SecondGameView(canvas);
@@ -24,22 +35,33 @@ export class SecondGameController {
   dispose() {
     if (this.raf) cancelAnimationFrame(this.raf);
     window.removeEventListener("keydown", this.onKeyDown);
+    this.overlay.unmount();               // NEW: hide overlay if open
     this.view.clear();
   }
 
   // reroll on 'R'
   private onKeyDown = (e: KeyboardEvent) => {
     if (e.key.toLowerCase() === "r") {
+      this.overlay.unmount();             // NEW: ensure quiz closes
       this.stage = "map";
-      this.run(true);
+      this.run(true);                     // pick a fresh random region
     }
   };
 
-  private run(reroll = false) {
+  /**
+   * Animate camera to a region. If reroll = true, pick random.
+   * If nextRegionId is provided, go to that specific region.
+   */
+  private run(reroll = false, nextRegionId?: string) {
     // pick region
-    if (reroll || !this.currentRegion) {
+    if (nextRegionId) {
+      const dest = this.REGION_BY_ID[nextRegionId];
+      if (dest) this.currentRegion = dest;
+    } else if (reroll || !this.currentRegion) {
       this.currentRegion = REGIONS[Math.floor(Math.random() * REGIONS.length)];
     }
+
+    if (!this.currentRegion) return;
 
     // compute animation endpoints
     const { w: iw, h: ih } = this.view.imageSize;
@@ -95,9 +117,24 @@ export class SecondGameController {
     this.raf = requestAnimationFrame(step);
   }
 
-  private showCard() {
+  // Show the PNG-only card, then mount the system-of-equations overlay.
+  private async showCard() {
     if (!this.currentRegion) return;
-    this.view.drawMountainCard(this.currentRegion);
+
+    await this.view.drawMountainCard(this.currentRegion); // PNG only
+
+    const rid = this.currentRegion.id;
+    const puzzle = PUZZLES[rid];
+
+    // Some regions might be terminal / have no puzzle
+    if (!puzzle) return;
+
+    // Ask: when correct, route to next region and animate there.
+    this.overlay.mount(puzzle, (nextRegionId: string) => {
+      this.overlay.unmount();
+      this.stage = "map";
+      this.run(false, nextRegionId);
+    });
   }
 }
 
