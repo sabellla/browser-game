@@ -1,6 +1,10 @@
 import { MenuController } from "./screens/Menu/MenuController";
 import { FirstGameController } from "./screens/FirstGame/FirstGameController";
 import { HowtoplayController } from "./screens/Instructions/HowtoplayController";
+// TEMPORARY: Import SecondGame instructions for testing
+import { HowtoplayController as Game2InstructionsController } from "./screens/SecondGame/Instructions/HowtoplayController"; // remove later
+// TEMPORARY: Import HUD test
+import { testHUD } from "./screens/HUD/HUDTest"; // remove later
 
 // Create and set up the canvas
 const canvas = document.createElement("canvas");
@@ -19,6 +23,7 @@ document.body.appendChild(gameContainer);
 let menuController: MenuController | null = null;
 let firstGameController: FirstGameController | null = null;
 let instructionsController: HowtoplayController | null = null;
+let game2InstructionsController: Game2InstructionsController | null = null; // remove later
 
 // Initialize menu
 function initializeMenu() {
@@ -85,6 +90,61 @@ function showHowTo() {
       startGame();
     }
   );
+}
+
+// TEMPORARY: Function to test SecondGame instructions
+function showGame2Instructions() {
+  console.log("Testing Game 2 instructions...");
+
+  // Clean up any existing controllers
+  if (menuController) {
+    menuController.dispose();
+    menuController = null;
+  }
+  if (instructionsController) {
+    instructionsController.destroy();
+    instructionsController = null;
+  }
+  if (firstGameController) {
+    firstGameController = null;
+  }
+
+  // Hide canvas, show game container
+  canvas.style.display = "none";
+  gameContainer.style.display = "block";
+
+  // Clear the container
+  gameContainer.innerHTML = "";
+
+  // Create Game 2 instructions controller
+  game2InstructionsController = new Game2InstructionsController(
+    gameContainer,
+    800,
+    600,
+    () => {
+      // When instructions complete, go back to menu
+      if (game2InstructionsController) {
+        game2InstructionsController.destroy();
+        game2InstructionsController = null;
+      }
+      initializeMenu();
+    }
+  );
+}
+
+// TEMPORARY: Add test button listener
+const testButton = document.getElementById("testButton");
+if (testButton) {
+  testButton.addEventListener("click", showGame2Instructions);
+}
+
+// TEMPORARY: Add HUD test button listener
+const hudTestButton = document.getElementById("hudTestButton");
+if (hudTestButton) {
+  hudTestButton.addEventListener("click", () => {
+    console.log("Starting HUD test...");
+    testHUD();
+  });
 }
 
 // Start with the menu
