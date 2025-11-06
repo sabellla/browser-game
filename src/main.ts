@@ -1,15 +1,13 @@
-
-import { MenuController } from './screens/Menu/MenuController';
-import { FirstGameController } from './screens/FirstGame/FirstGameController';
-import { PlayerModel } from './screens/UserCustomization/PlayerModel';
-import { PlayerView } from './screens/UserCustomization/PlayerView';
-import { PlayerController } from './screens/UserCustomization/PlayerController';
+import { MenuController } from "./screens/Menu/MenuController";
+import { FirstGameController } from "./screens/FirstGame/FirstGameController";
+import { PlayerModel } from "./screens/UserCustomization/PlayerModel";
+import { PlayerView } from "./screens/UserCustomization/PlayerView";
+import { PlayerController } from "./screens/UserCustomization/PlayerController";
 import { HowtoplayController } from "./screens/Instructions/HowtoplayController";
 // TEMPORARY: Import SecondGame instructions for testing
 import { HowtoplayController as Game2InstructionsController } from "./screens/SecondGame/Instructions/HowtoplayController"; // remove later
 // TEMPORARY: Import HUD test
 import { testHUD } from "./screens/HUD/HUDTest"; // remove later
-
 
 // Create and set up the canvas
 const canvas = document.createElement("canvas");
@@ -19,9 +17,9 @@ document.body.appendChild(canvas);
 
 // may need to make into one container later
 // Create a container for the user customization screen
-const customizationContainer = document.createElement('div');
-customizationContainer.id = 'user-customization-container';
-customizationContainer.style.display = 'none'; // Hidden by default
+const customizationContainer = document.createElement("div");
+customizationContainer.id = "user-customization-container";
+customizationContainer.style.display = "none"; // Hidden by default
 document.body.appendChild(customizationContainer);
 
 // Create a container div for Konva-based screens
@@ -37,54 +35,86 @@ let firstGameController: FirstGameController | null = null;
 let playerController: PlayerController | null = null;
 let instructionsController: HowtoplayController | null = null;
 let game2InstructionsController: Game2InstructionsController | null = null; // remove later
+// Store player data from customization
+let playerData: { name: string; shipColor: string } | null = null;
 
 // Initialize menu
 function initializeMenu() {
-    // Clean up any existing first game
-    firstGameController = null;
-    customizationContainer.style.display = 'none';
-    canvas.style.display = 'block';
+  // Clean up any existing first game
+  firstGameController = null;
+  customizationContainer.style.display = "none";
+  canvas.style.display = "block";
 
-    menuController = new MenuController(
-        canvas,
-        showUserCustomization,  // Called when "Start Game" is clicked
-        showHowTo   // Called when "How To" is clicked
-    );
-    menuController.start();
+  menuController = new MenuController(
+    canvas,
+    showUserCustomization, // Called when "Start Game" is clicked
+    showHowTo // Called when "How To" is clicked
+  );
+  menuController.start();
 }
 
 // Show user customization screen
 function showUserCustomization() {
-    if (menuController) {
-        menuController.dispose();
-        menuController = null;
-    }
+  if (menuController) {
+    menuController.dispose();
+    menuController = null;
+  }
 
-    canvas.style.display = 'none';
-    customizationContainer.style.display = 'block';
+  canvas.style.display = "none";
+  gameContainer.style.display = "none";
+  customizationContainer.style.display = "block";
 
-    const playerModel = new PlayerModel();
-    const playerView = new PlayerView('user-customization-container', playerModel);
-    playerController = new PlayerController(playerModel, playerView);
-    playerController.init();
+  const playerModel = new PlayerModel();
+  const playerView = new PlayerView(
+    "user-customization-container",
+    playerModel
+  );
+  playerController = new PlayerController(playerModel, playerView);
+  playerController.init();
 
-    // For now, the PlayerController's handleStartGame does nothing
-    // In a real scenario, it would trigger the transition to the next screen.
+  // Override the start game handler to capture player data and transition
+  playerView.StartGame(() => {
+    // Save player data
+    playerData = {
+      name: playerModel.getPlayerName() || "Captain",
+      shipColor: playerModel.getShipColor() || "white",
+    };
+
+    console.log("Player customization complete:", playerData);
+
+    // Clean up customization screen
+    customizationContainer.style.display = "none";
+
+    // Show instructions first, then game
+    showHowTo();
+  });
 }
-
 
 // Start game function (this will be called when the game actually starts after customization)
 function startGame() {
-    // Dispose customization screen and switch to first game
-    if (playerController) {
-        customizationContainer.style.display = 'none';
-        playerController = null;
-    }
+  // Dispose customization screen and switch to first game
+  if (playerController) {
+    customizationContainer.style.display = "none";
+    playerController = null;
+  }
 
-    canvas.style.display = 'block';
+  // Hide canvas and old game container, create new one for Konva
+  canvas.style.display = "none";
+  gameContainer.style.display = "block";
+  gameContainer.innerHTML = ""; // Clear previous content
 
-    firstGameController = new FirstGameController(canvas);
-    firstGameController.start();
+  // Create a new div for the first game
+  const firstGameContainer = document.createElement("div");
+  firstGameContainer.style.width = "800px";
+  firstGameContainer.style.height = "600px";
+  gameContainer.appendChild(firstGameContainer);
+
+  // Start the first game with player data from customization!
+  firstGameController = new FirstGameController(
+    firstGameContainer,
+    playerData || undefined
+  );
+  firstGameController.start();
 }
 
 // Show how to play function
@@ -172,6 +202,23 @@ if (hudTestButton) {
   hudTestButton.addEventListener("click", () => {
     console.log("Starting HUD test...");
     testHUD();
+  });
+}
+
+// TEMPORARY: Add Pirate Battle test button listener
+const pirateTestButton = document.getElementById("pirateTestButton");
+if (pirateTestButton) {
+  pirateTestButton.addEventListener("click", () => {
+    console.log("Testing Pirate Battle...");
+
+    // Set up test player data
+    playerData = {
+      name: "Captain Blackbeard",
+      shipColor: "green",
+    };
+
+    // Go straight to the game
+    startGame();
   });
 }
 
