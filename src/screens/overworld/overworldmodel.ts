@@ -1,0 +1,67 @@
+// keeps track of ship position 
+export class OverworldModel {
+    // Stores the current x and y position of the player's ship
+    private shipPosition: { x: number; y: number };
+    // How wide the sea is (ship can't go beyond this)
+    private readonly seaWidth: number;
+    // How tall the sea is (ship can't go beyond this)
+    private readonly seaHeight: number;
+    
+    constructor() {
+        // When the game starts, put the ship at position (100,100)
+        this.shipPosition = { x: 100, y: 100 }; // Starting position
+        // Set up how big the sea area is
+        this.seaWidth = 800;
+        this.seaHeight = 600;
+    }
+
+    /**
+     * Moves the ship in the specified direction
+     * Makes sure the ship doesn't go outside the sea boundaries
+     * @param direction - Which way to move ('up', 'down', 'left', or 'right')
+     */
+    public moveShip(direction: 'up' | 'down' | 'left' | 'right'): void {
+        // How many pixels the ship moves each time
+        const MOVE_DISTANCE = 10;
+        
+        switch (direction) {
+            case 'up':
+                // Move up, but don't go above the top of the sea (y=0)
+                this.shipPosition.y = Math.max(0, this.shipPosition.y - MOVE_DISTANCE);
+                break;
+            case 'down':
+                // Move down, but don't go below the bottom of the sea
+                this.shipPosition.y = Math.min(this.seaHeight, this.shipPosition.y + MOVE_DISTANCE);
+                break;
+            case 'left':
+                // Move left, but don't go past the left edge of the sea (x=0)
+                this.shipPosition.x = Math.max(0, this.shipPosition.x - MOVE_DISTANCE);
+                break;
+            case 'right':
+                // Move right, but don't go past the right edge of the sea
+                this.shipPosition.x = Math.min(this.seaWidth, this.shipPosition.x + MOVE_DISTANCE);
+                break;
+        }
+    }
+
+    /**
+     * Gets the current position of the ship
+     * Returns a copy so other parts of the game can't accidentally change it
+     * @returns The x and y coordinates of the ship
+     */
+    public getShipPosition(): { x: number; y: number } {
+        return { ...this.shipPosition }; // Return a copy to prevent direct manipulation
+    }
+
+    /**
+     * Gets the size of the sea area
+     * Other parts of the game need this to know how big to draw the sea
+     * @returns The width and height of the sea area
+     */
+    public getSeaDimensions(): { width: number; height: number } {
+        return {
+            width: this.seaWidth,
+            height: this.seaHeight
+        };
+    }
+}
