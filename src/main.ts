@@ -29,6 +29,8 @@ const gameContainer = document.createElement("div");
 gameContainer.style.position = "relative";
 gameContainer.style.width = "800px";
 gameContainer.style.height = "600px";
+// We are hiding the main game container so it doesn't show up when it's not supposed to
+gameContainer.style.display = 'none';
 document.body.appendChild(gameContainer);
 
 // Game state management
@@ -60,7 +62,11 @@ function showUserCustomization() {
         menuController = null;
     }
 
+    // This is to hide the canvas
     canvas.style.display = 'none';
+    // This is to hide the game container
+    gameContainer.style.display = 'none';
+    // This is to show the customization container
     customizationContainer.style.display = 'block';
 
     const playerModel = new PlayerModel();
@@ -77,10 +83,14 @@ function showUserCustomization() {
 function startGame() {
     // Dispose customization screen and switch to first game
     if (playerController) {
+        // This is to hide the customization container
         customizationContainer.style.display = 'none';
         playerController = null;
     }
 
+    // This is to hide the game container
+    gameContainer.style.display = 'none';
+    // This is to show the canvas
     canvas.style.display = 'block';
 
     firstGameController = new FirstGameController(canvas);
@@ -98,7 +108,11 @@ function showHowTo() {
   }
 
   // Hide canvas, show game container
+  // This is to hide the canvas
   canvas.style.display = "none";
+  // This is to hide the customization container
+  customizationContainer.style.display = 'none';
+  // This is to show the game container
   gameContainer.style.display = "block";
 
   // Clear the container

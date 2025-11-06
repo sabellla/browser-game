@@ -34,8 +34,6 @@ export class PlayerController {
         // When you pick an avatar, we tell it to run our 'handleAvatarSelection' function.
         this.view.AvatarSelection(this.handleAvatarSelection);
 
-        // When you pick a skin tone, we tell it to run our 'handleSkinToneSelection' function.
-        this.view.SkinToneSelection(this.handleSkinToneSelection);
 
         // When you click the "Start Game" button, we tell it to run our 'handleStartGame' function.
         this.view.StartGame(this.handleStartGame);
