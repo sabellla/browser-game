@@ -230,7 +230,7 @@ export class FirstGameView {
     // Default to white ship for now (we'll update this based on player choice)
     playerImageObj.src = "/ship(1).png";
 
-    // Load enemy ship (dark pirate ship)
+    // Load enemy ship (use ship(2).png)
     const enemyImageObj = new Image();
     enemyImageObj.onload = () => {
       this.enemyShipImage = new Konva.Image({
@@ -242,8 +242,8 @@ export class FirstGameView {
       });
       this.updateBoats();
     };
-    // Enemy gets a different colored ship
-    enemyImageObj.src = "/ship(1).png"; // You can change this to a darker ship
+    // Enemy gets ship(2).png
+    enemyImageObj.src = "/ship(2).png";
   }
 
   /**
@@ -341,14 +341,7 @@ export class FirstGameView {
 
       enemyGroup.add(enemyShip);
 
-      // Add skull flag above enemy ship
-      const flag = new Konva.Text({
-        x: 40,
-        y: -30,
-        text: "☠️",
-        fontSize: 30,
-      });
-      enemyGroup.add(flag);
+    
 
       this.boatLayer.add(enemyGroup);
     }
