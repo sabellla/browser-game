@@ -1,4 +1,5 @@
 import Konva from "konva";
+
 export class OverworldView {
 	private stage!: Konva.Stage;
 	private layer!: Konva.Layer;
@@ -25,13 +26,19 @@ export class OverworldView {
 		this.layer = new Konva.Layer();
 		this.stage.add(this.layer);
 
-		// Draw a rectangle to represent the sea background
+		// Draw a rectangle with a blue gradient to represent the ocean
 		const sea = new Konva.Rect({
 			x: 0,
 			y: 0,
 			width: this.seaWidth,
 			height: this.seaHeight,
-			fill: '#87CEEB', // light blue
+			fillLinearGradientStartPoint: { x: 0, y: 0 },
+			fillLinearGradientEndPoint: { x: 0, y: this.seaHeight },
+			fillLinearGradientColorStops: [
+				0, '#4f9dd9',   // deep blue at the top
+				0.5, '#1e90ff', // mid blue
+				1, '#87ceeb'    // light blue at the bottom
+			]
 		});
 		this.layer.add(sea);
 

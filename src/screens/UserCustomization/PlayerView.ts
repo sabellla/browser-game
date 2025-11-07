@@ -327,13 +327,16 @@ export class PlayerView {
 
 
         // This is the big button at the bottom to start the game.
+
         const startButton = new Konva.Label({
             x: this.stage.width() / 2 - 75, // Center the button
             y: 540,
+            name: 'startButton',
+            listening: true,
         });
 
         // We give the button a brown background and a shadow to make it look cool.
-        startButton.add(new Konva.Tag({
+        const startTag = new Konva.Tag({
             fill: '#8B4513',
             lineJoin: 'round',
             shadowColor: 'black',
@@ -341,17 +344,32 @@ export class PlayerView {
             shadowOffset: { x: 10, y: 10 },
             shadowOpacity: 0.5,
             cornerRadius: 10,
-        }));
+            listening: true,
+        });
+        startButton.add(startTag);
 
         // This is the text on the button.
-        startButton.add(new Konva.Text({
+        const startText = new Konva.Text({
             text: 'START GAME',
             fontFamily: 'Calibri',
             fontSize: 24,
             padding: 15,
             fill: 'white',
-        }));
+            listening: true,
+        });
+        startButton.add(startText);
         this.layer.add(startButton);
+        // Bring the button to the top so it receives pointer events
+        startButton.moveToTop();
+
+        // Attach click handler directly here for reliability
+        const startGameHandler = () => {
+            console.log('Start Game button clicked!');
+            if (this._startGameHandler) this._startGameHandler();
+        };
+        startTag.on('click', startGameHandler);
+        startText.on('click', startGameHandler);
+        startButton.on('click', startGameHandler);
 
         // The screen doesn't do anything when you click the button.
         // It waits for the Controller to tell it what to do.
@@ -425,9 +443,10 @@ export class PlayerView {
      * This tells the screen what to do when you click the start button.
      * @param handler This is the function the Controller gives us to run.
      */
+    private _startGameHandler?: () => void;
     public StartGame(handler: () => void) {
-        // We find the button and tell it to run the Controller's function when it's clicked.
-        this.layer.findOne('Label').on('click', handler);
+        // Store the handler for use in the click event
+        this._startGameHandler = handler;
     }
 
     /**

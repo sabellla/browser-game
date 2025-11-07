@@ -79,25 +79,37 @@ function initializeMenu() {
 
 // Show user customization screen
 function showUserCustomization() {
-    if (menuController) {
-        menuController.dispose();
-        menuController = null;
-    }
+  if (menuController) {
+    menuController.dispose();
+    menuController = null;
+  }
 
-    // This is to hide the canvas
-    canvas.style.display = 'none';
-    // This is to hide the game container
-    gameContainer.style.display = 'none';
-    // This is to show the customization container
-    customizationContainer.style.display = 'block';
+  // This is to hide the canvas
+  canvas.style.display = 'none';
+  // This is to hide the game container
+  gameContainer.style.display = 'none';
+  // This is to show the customization container
+  customizationContainer.style.display = 'block';
 
-    const playerModel = new PlayerModel();
-    const playerView = new PlayerView('user-customization-container', playerModel);
-    playerController = new PlayerController(playerModel, playerView);
-    playerController.init();
+  const playerModel = new PlayerModel();
+  const playerView = new PlayerView('user-customization-container', playerModel);
+  playerController = new PlayerController(playerModel, playerView, showOverworldFromCustomization);
+  playerController.init();
+}
 
-    // For now, the PlayerController's handleStartGame does nothing
-    // In a real scenario, it would trigger the transition to the next screen.
+// Show the overworld after customization
+function showOverworldFromCustomization() {
+  // Hide customization
+  customizationContainer.style.display = 'none';
+  // Hide menu/game containers if needed
+  canvas.style.display = 'none';
+  gameContainer.style.display = 'none';
+  // Show overworld
+  const konvaContainer = document.getElementById('konva-container');
+  if (konvaContainer) {
+    konvaContainer.style.display = 'block';
+    overworldController.init('konva-container');
+  }
 }
 
 

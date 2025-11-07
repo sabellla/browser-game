@@ -22,10 +22,12 @@ export class PlayerController {
      * @param model This is our box of information (PlayerModel).
      * @param view This is our screen (PlayerView).
      */
-    constructor(model: PlayerModel, view: PlayerView) {
+    private onStartGameCallback?: () => void;
 
+    constructor(model: PlayerModel, view: PlayerView, onStartGameCallback?: () => void) {
         this.model = model;
         this.view = view;
+        this.onStartGameCallback = onStartGameCallback;
 
         // We are telling the screen (View) what to do when you click on things.
         // When you pick a ship color, we tell it to run our 'handleShipColorSelection' function.
@@ -33,7 +35,6 @@ export class PlayerController {
 
         // When you pick an avatar, we tell it to run our 'handleAvatarSelection' function.
         this.view.AvatarSelection(this.handleAvatarSelection);
-
 
         // When you click the "Start Game" button, we tell it to run our 'handleStartGame' function.
         this.view.StartGame(this.handleStartGame);
@@ -81,14 +82,9 @@ export class PlayerController {
         // We get the player's name from the screen (View) and save it in our box of information (Model).
         this.model.setPlayerName(this.view.getPlayerName());
 
-        // This is where we would go to the next part of the game.
-        // For now, we'll just print a message to the secret developer console.
-        console.log('Starting game with the following settings:');
-        console.log('Player Name:', this.model.getPlayerName());
-        console.log('Ship Color:', this.model.getShipColor());
-        console.log('Avatar:', this.model.getAvatar());
-
-        // We'll also show a pop-up message.
-        alert('Check the console for the game settings!');
+        // Call the callback to start the overworld if provided
+        if (this.onStartGameCallback) {
+            this.onStartGameCallback();
+        }
     };
 }
