@@ -58,15 +58,33 @@ export class OverworldView {
 		this.layer.add(this.shipShape);
 
 		// Draw the player's name above the ship
+	// make the label wide enough for a name of length 15 and do ... if it's too long
+	const maxNameWidth = 170; // fits about 18 charcters
+		let displayName = playerName || '';
+		// Create a temp Konva.Text to measure width
+		let tempText = new Konva.Text({
+			text: displayName,
+			fontSize: 15,
+			fontFamily: 'Calibri',
+		});
+		if (tempText.width() > maxNameWidth) {
+			// add ... if too long
+			let truncated = displayName;
+			while (truncated.length > 0 && tempText.width() > maxNameWidth) {
+				truncated = truncated.slice(0, -1);
+				tempText.text(truncated + '...');
+			}
+			displayName = truncated + '...';
+		}
 		this.nameLabel = new Konva.Text({
 			x: 100,
 			y: 80,
-			text: playerName || '',
+			text: displayName,
 			fontSize: 18,
 			fontFamily: 'Calibri',
 			fill: 'white',
 			align: 'center',
-			width: 60,
+			width: maxNameWidth,
 		});
 		this.layer.add(this.nameLabel);
 
@@ -84,7 +102,8 @@ export class OverworldView {
 		this.shipShape.y(position.y);
 		// Move the name label above the ship
 		if (this.nameLabel) {
-			this.nameLabel.x(position.x - 10); // Center above ship
+			const labelWidth = this.nameLabel.width();
+			this.nameLabel.x(position.x + 20 - labelWidth / 2); // Center above ship (ship is 40px wide)
 			this.nameLabel.y(position.y - 20);
 		}
 		this.layer.batchDraw();
@@ -92,7 +111,25 @@ export class OverworldView {
 
 	public setPlayerName(name: string) {
 		if (this.nameLabel) {
-			this.nameLabel.text(name);
+			const maxNameWidth = 170; // fits about 15 characters at fontSize 18
+			let displayName = name;
+			// Create a temp Konva.Text to measure width
+			let tempText = new Konva.Text({
+				text: displayName,
+				fontSize: 18,
+				fontFamily: 'Calibri',
+			});
+			if (tempText.width() > maxNameWidth) {
+				// Truncate and add ellipsis if too long
+				let truncated = displayName;
+				while (truncated.length > 0 && tempText.width() > maxNameWidth) {
+					truncated = truncated.slice(0, -1);
+					tempText.text(truncated + '...');
+				}
+				displayName = truncated + '...';
+			}
+			this.nameLabel.text(displayName);
+			this.nameLabel.width(maxNameWidth);
 			this.layer.batchDraw();
 		}
 	}
