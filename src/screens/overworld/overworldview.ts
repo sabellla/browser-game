@@ -52,6 +52,21 @@ export class OverworldView {
 		this.layer.draw();
 	}
 
-	// NOTE: other view functions (render, setShipImage) will be added separately.
+
+	/**
+	 * setShipPosition: move the ship shape to the given position and redraw the layer.
+	 */
+	public setShipPosition(position: { x: number; y: number }) {
+        //iniit has to run first otherwise we would get errors 
+		if (!this.layer || !this.shipShape) return;
+
+        // making new position for ship
+		this.shipShape.x(position.x);
+		this.shipShape.y(position.y);
+
+		this.layer.batchDraw();
+	}
+
+
 }
 
