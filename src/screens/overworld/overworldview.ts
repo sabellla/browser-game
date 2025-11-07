@@ -1,33 +1,4 @@
 import Konva from "konva";
-
-	/**
-     * image of the ship
-	 */
-	public setShipImage(url: string): Promise<void> {
-		return new Promise((resolve, reject) => {
-			const imageObj = new window.Image();
-			imageObj.onload = () => {
-				// Remove the old rectangle ship shape
-				if (this.shipShape) {
-					this.shipShape.destroy();
-				}
-				// Create a new Konva.Image at the current ship position
-				const shipImage = new Konva.Image({
-					x: this.shipShape ? this.shipShape.x() : 100,
-					y: this.shipShape ? this.shipShape.y() : 100,
-					image: imageObj,
-					width: 48,
-					height: 48,
-				});
-				this.shipShape = shipImage;
-				this.layer.add(shipImage);
-				this.layer.batchDraw();
-				resolve();
-			};
-			imageObj.onerror = (err) => reject(err);
-			imageObj.src = url;
-		});
-	}
 export class OverworldView {
 	private stage!: Konva.Stage;
 	private layer!: Konva.Layer;

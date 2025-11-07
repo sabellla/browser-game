@@ -1,3 +1,25 @@
+ // fix structure later just for testing now 
+import { OverworldModel } from './screens/overworld/overworldmodel';
+import { OverworldView } from './screens/overworld/overworldview';
+import { OverworldController } from './screens/overworld/overoverworldcontroller';
+// Overworld MVC setup
+const overworldModel = new OverworldModel();
+const overworldView = new OverworldView();
+const overworldController = new OverworldController(overworldModel, overworldView);
+
+// Show Overworld button logic
+const showOverworldBtn = document.getElementById('showOverworldBtn');
+const konvaContainer = document.getElementById('konva-container');
+if (showOverworldBtn && konvaContainer) {
+  showOverworldBtn.addEventListener('click', () => {
+    // Hide menu canvas and customization
+    canvas.style.display = 'none';
+    customizationContainer.style.display = 'none';
+    // Show overworld
+    konvaContainer.style.display = 'block';
+    overworldController.init('konva-container');
+  });
+}
 
 import { MenuController } from './screens/Menu/MenuController';
 import { FirstGameController } from './screens/FirstGame/FirstGameController';
