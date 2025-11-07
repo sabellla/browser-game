@@ -4,29 +4,32 @@ export class OverworldView {
 	private stage!: Konva.Stage;
 	private layer!: Konva.Layer;
 	private shipShape!: Konva.Shape;
+	private nameLabel?: Konva.Text;
 	private seaWidth: number = 800;
 	private seaHeight: number = 600;
 
 	/**
 	 * init: create the Konva stage and layer and draw the sea background.
 	 */
-	public init(containerId: string, width?: number, height?: number) {
-		// Use provided width/height if given, otherwise keep defaults
+	// This function sets up our game screen. It draws the sea, the ship, and the player's name.
+	// We always use the 'konva-container' for our game area.
+	public init(width?: number, height?: number, playerName?: string) {
+		// If someone gives us a width/height, use it. Otherwise, use our default.
 		this.seaWidth = width ?? this.seaWidth;
 		this.seaHeight = height ?? this.seaHeight;
 
-		// Create the Konva stage inside the container element
+		// Make our big piece of paper (the stage) in the 'konva-container' box.
 		this.stage = new Konva.Stage({
-			container: containerId,
+			container: 'konva-container',
 			width: this.seaWidth,
 			height: this.seaHeight,
 		});
 
-		// Create a layer for drawing
+		// Make a clear sheet to draw on (the layer)
 		this.layer = new Konva.Layer();
 		this.stage.add(this.layer);
 
-		// Draw a rectangle with a blue gradient to represent the ocean
+		// Draw the sea! It's a big blue rectangle with a gradient.
 		const sea = new Konva.Rect({
 			x: 0,
 			y: 0,
@@ -42,7 +45,7 @@ export class OverworldView {
 		});
 		this.layer.add(sea);
 
-		// Create a simple ship placeholder (rectangle). Position will be updated by render().
+		// Draw the ship! (We start with a blue rectangle, but this can be changed to a picture)
 		this.shipShape = new Konva.Rect({
 			x: 100,
 			y: 100,
@@ -54,7 +57,20 @@ export class OverworldView {
 		});
 		this.layer.add(this.shipShape);
 
-		// Draw everything to the canvas
+		// Draw the player's name above the ship
+		this.nameLabel = new Konva.Text({
+			x: 100,
+			y: 80,
+			text: playerName || '',
+			fontSize: 18,
+			fontFamily: 'Calibri',
+			fill: 'white',
+			align: 'center',
+			width: 60,
+		});
+		this.layer.add(this.nameLabel);
+
+		// Show everything on the screen!
 		this.layer.draw();
 	}
 
@@ -63,14 +79,22 @@ export class OverworldView {
 	 * setShipPosition: move the ship shape to the given position and redraw the layer.
 	 */
 	public setShipPosition(position: { x: number; y: number }) {
-        //iniit has to run first otherwise we would get errors 
 		if (!this.layer || !this.shipShape) return;
-
-        // making new position for ship
 		this.shipShape.x(position.x);
 		this.shipShape.y(position.y);
-
+		// Move the name label above the ship
+		if (this.nameLabel) {
+			this.nameLabel.x(position.x - 10); // Center above ship
+			this.nameLabel.y(position.y - 20);
+		}
 		this.layer.batchDraw();
+	}
+
+	public setPlayerName(name: string) {
+		if (this.nameLabel) {
+			this.nameLabel.text(name);
+			this.layer.batchDraw();
+		}
 	}
 
 

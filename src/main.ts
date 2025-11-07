@@ -77,7 +77,7 @@ function initializeMenu() {
     menuController.start();
 }
 
-// Show user customization screen
+// Show user customization screen this to save the ship they chose
 let lastPlayerModel: PlayerModel | null = null;
 function showUserCustomization() {
   if (menuController) {
@@ -93,25 +93,25 @@ function showUserCustomization() {
   customizationContainer.style.display = 'block';
 
   const playerModel = new PlayerModel();
-  lastPlayerModel = playerModel;
+  lastPlayerModel = playerModel; //saves chose ship
   const playerView = new PlayerView('user-customization-container', playerModel);
-  playerController = new PlayerController(playerModel, playerView, showOverworldFromCustomization);
+    playerController = new PlayerController(playerModel, playerView, showOverworldAfterCustomization);
   playerController.init();
 }
 
 // Show the overworld after customization
-function showOverworldFromCustomization() {
-  // Hide customization
+function showOverworldAfterCustomization() {
+  // Hide the customization and menu/game screens
   customizationContainer.style.display = 'none';
-  // Hide menu/game containers if needed
   canvas.style.display = 'none';
   gameContainer.style.display = 'none';
-  // Show overworld
+  // Show the overworld
   const konvaContainer = document.getElementById('konva-container');
   if (konvaContainer) {
     konvaContainer.style.display = 'block';
-    overworldController.init('konva-container');
-    // Set the ship image based on the chosen color
+    let playerName = lastPlayerModel ? lastPlayerModel.getPlayerName() : '';
+    overworldController.init(playerName);
+    // Set the ship image based on the color the player picked
     if (lastPlayerModel) {
       let color = lastPlayerModel.getShipColor();
       let shipImageSrc = '/ship(1).png';
@@ -125,6 +125,7 @@ function showOverworldFromCustomization() {
         shipImageSrc = '/ship(1).png';
       }
       overworldView.setShipImage(shipImageSrc);
+      overworldView.setPlayerName(playerName);
     }
   }
 }

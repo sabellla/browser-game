@@ -17,10 +17,11 @@ export class OverworldController {
 	/**
 	 * Initializes the view and draws the ship at the starting position.
 	 */
-	public init(containerId: string) {
+	// This function starts the overworld! It draws the sea, the ship, and puts the ship in the right spot.
+	public init(playerName?: string) {
 		// Get sea size from the model
 		const dims = this.model.getSeaDimensions();
-		this.view.init(containerId, dims.width, dims.height);
+		this.view.init(dims.width, dims.height, playerName);
 		// Draw the ship at its starting position
 		this.view.setShipPosition(this.model.getShipPosition());
 
