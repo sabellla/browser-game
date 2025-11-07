@@ -23,5 +23,31 @@ export class OverworldController {
 		this.view.init(containerId, dims.width, dims.height);
 		// Draw the ship at its starting position
 		this.view.setShipPosition(this.model.getShipPosition());
+
+		// Add WASD keyboard handling
+		window.addEventListener('keydown', (e) => {
+			let moved = false;
+			switch (e.key.toLowerCase()) {
+				case 'w':
+					this.model.moveShip('up');
+					moved = true;
+					break;
+				case 'a':
+					this.model.moveShip('left');
+					moved = true;
+					break;
+				case 's':
+					this.model.moveShip('down');
+					moved = true;
+					break;
+				case 'd':
+					this.model.moveShip('right');
+					moved = true;
+					break;
+			}
+			if (moved) {
+				this.view.setShipPosition(this.model.getShipPosition());
+			}
+		});
 	}
 }
