@@ -78,6 +78,7 @@ function initializeMenu() {
 }
 
 // Show user customization screen
+let lastPlayerModel: PlayerModel | null = null;
 function showUserCustomization() {
   if (menuController) {
     menuController.dispose();
@@ -92,6 +93,7 @@ function showUserCustomization() {
   customizationContainer.style.display = 'block';
 
   const playerModel = new PlayerModel();
+  lastPlayerModel = playerModel;
   const playerView = new PlayerView('user-customization-container', playerModel);
   playerController = new PlayerController(playerModel, playerView, showOverworldFromCustomization);
   playerController.init();
@@ -109,6 +111,21 @@ function showOverworldFromCustomization() {
   if (konvaContainer) {
     konvaContainer.style.display = 'block';
     overworldController.init('konva-container');
+    // Set the ship image based on the chosen color
+    if (lastPlayerModel) {
+      let color = lastPlayerModel.getShipColor();
+      let shipImageSrc = '/ship(1).png';
+      if (color === 'green') {
+        shipImageSrc = '/ship(4).png';
+      } else if (color === 'blue') {
+        shipImageSrc = '/ship(5).png';
+      } else if (color === 'yellow') {
+        shipImageSrc = '/ship(6).png';
+      } else if (color === 'white') {
+        shipImageSrc = '/ship(1).png';
+      }
+      overworldView.setShipImage(shipImageSrc);
+    }
   }
 }
 
