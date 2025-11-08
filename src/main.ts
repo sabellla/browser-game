@@ -1,3 +1,25 @@
+ // fix structure later just for testing now 
+import { OverworldModel } from './screens/overworld/overworldmodel';
+import { OverworldView } from './screens/overworld/overworldview';
+import { OverworldController } from './screens/overworld/overoverworldcontroller';
+// Overworld MVC setup
+const overworldModel = new OverworldModel();
+const overworldView = new OverworldView();
+const overworldController = new OverworldController(overworldModel, overworldView);
+
+// Show Overworld button logic
+const showOverworldBtn = document.getElementById('showOverworldBtn');
+const konvaContainer = document.getElementById('konva-container');
+if (showOverworldBtn && konvaContainer) {
+  showOverworldBtn.addEventListener('click', () => {
+    // Hide menu canvas and customization
+    canvas.style.display = 'none';
+    customizationContainer.style.display = 'none';
+    // Show overworld
+    konvaContainer.style.display = 'block';
+    overworldController.init('konva-container');
+  });
+}
 
 import { MenuController } from './screens/Menu/MenuController';
 import { FirstGameController } from './screens/FirstGame/FirstGameController';
@@ -55,27 +77,57 @@ function initializeMenu() {
     menuController.start();
 }
 
-// Show user customization screen
+// Show user customization screen this to save the ship they chose
+let lastPlayerModel: PlayerModel | null = null;
 function showUserCustomization() {
-    if (menuController) {
-        menuController.dispose();
-        menuController = null;
+  if (menuController) {
+    menuController.dispose();
+    menuController = null;
+  }
+
+  // This is to hide the canvas
+  canvas.style.display = 'none';
+  // This is to hide the game container
+  gameContainer.style.display = 'none';
+  // This is to show the customization container
+  customizationContainer.style.display = 'block';
+
+  const playerModel = new PlayerModel();
+  lastPlayerModel = playerModel; //saves chose ship
+  const playerView = new PlayerView('user-customization-container', playerModel);
+    playerController = new PlayerController(playerModel, playerView, showOverworldAfterCustomization);
+  playerController.init();
+}
+
+// Show the overworld after customization
+function showOverworldAfterCustomization() {
+  // Hide the customization and menu/game screens
+  customizationContainer.style.display = 'none';
+  canvas.style.display = 'none';
+  gameContainer.style.display = 'none';
+  // Show the overworld
+  const konvaContainer = document.getElementById('konva-container');
+  if (konvaContainer) {
+    konvaContainer.style.display = 'block';
+    let playerName = lastPlayerModel ? lastPlayerModel.getPlayerName() : '';
+    overworldController.init(playerName);
+    // Set the ship image based on the color the player picked
+    if (lastPlayerModel) {
+      let color = lastPlayerModel.getShipColor();
+      let shipImageSrc = '/ship(1).png';
+      if (color === 'green') {
+        shipImageSrc = '/ship(4).png';
+      } else if (color === 'blue') {
+        shipImageSrc = '/ship(5).png';
+      } else if (color === 'yellow') {
+        shipImageSrc = '/ship(6).png';
+      } else if (color === 'white') {
+        shipImageSrc = '/ship(1).png';
+      }
+      overworldView.setShipImage(shipImageSrc);
+      overworldView.setPlayerName(playerName);
     }
-
-    // This is to hide the canvas
-    canvas.style.display = 'none';
-    // This is to hide the game container
-    gameContainer.style.display = 'none';
-    // This is to show the customization container
-    customizationContainer.style.display = 'block';
-
-    const playerModel = new PlayerModel();
-    const playerView = new PlayerView('user-customization-container', playerModel);
-    playerController = new PlayerController(playerModel, playerView);
-    playerController.init();
-
-    // For now, the PlayerController's handleStartGame does nothing
-    // In a real scenario, it would trigger the transition to the next screen.
+  }
 }
 
 
