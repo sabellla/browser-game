@@ -1,3 +1,4 @@
+
 import Konva from "konva";
 
 export class OverworldView {
@@ -7,6 +8,33 @@ export class OverworldView {
 	private nameLabel?: Konva.Text;
 	private seaWidth: number = 800;
 	private seaHeight: number = 600;
+
+	/**
+	 * setShipDirection: rotates the ship to face the given direction.
+	 * @param direction 'up' | 'down' | 'left' | 'right'
+	 */
+	public setShipDirection(direction: 'up' | 'down' | 'left' | 'right') {
+		if (!this.shipShape) return;
+		let angle = 0;
+		switch (direction) {
+			case 'up':
+				angle = 0;
+				break;
+			case 'right':
+				angle = 90;
+				break;
+			case 'down':
+				angle = 180;
+				break;
+			case 'left':
+				angle = -90;
+				break;
+			default:
+				angle = 0;
+		}
+		this.shipShape.rotation(angle);
+		this.layer.batchDraw();
+	}
 
 	/**
 	 * init: create the Konva stage and layer and draw the sea background.
@@ -54,6 +82,7 @@ export class OverworldView {
 			fill: 'blue',
 			stroke: 'black',
 			strokeWidth: 2,
+			offset: { x: 20, y: 20 }, // Center of the ship for rotation
 		});
 		this.layer.add(this.shipShape);
 
@@ -154,6 +183,7 @@ export class OverworldView {
 					image: imageObj,
 					width: 48,
 					height: 48,
+					offset: { x: 24, y: 24 }, // Center of the image for rotation
 				});
 				this.shipShape = shipImage;
 				this.layer.add(shipImage);

@@ -28,26 +28,32 @@ export class OverworldController {
 		// Add WASD keyboard handling
 		window.addEventListener('keydown', (e) => {
 			let moved = false;
+			let direction: 'up' | 'down' | 'left' | 'right' | undefined = undefined;
 			switch (e.key.toLowerCase()) {
 				case 'w':
 					this.model.moveShip('up');
+					direction = 'up';
 					moved = true;
 					break;
 				case 'a':
 					this.model.moveShip('left');
+					direction = 'left';
 					moved = true;
 					break;
 				case 's':
 					this.model.moveShip('down');
+					direction = 'down';
 					moved = true;
 					break;
 				case 'd':
 					this.model.moveShip('right');
+					direction = 'right';
 					moved = true;
 					break;
 			}
-			if (moved) {
+			if (moved && direction) {
 				this.view.setShipPosition(this.model.getShipPosition());
+				this.view.setShipDirection(direction);
 			}
 		});
 	}
