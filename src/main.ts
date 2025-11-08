@@ -28,7 +28,7 @@ import { PlayerView } from './screens/UserCustomization/PlayerView';
 import { PlayerController } from './screens/UserCustomization/PlayerController';
 import { HowtoplayController } from "./screens/Instructions/HowtoplayController";
 // TEMPORARY: Import SecondGame instructions for testing
-import { HowtoplayController as Game2InstructionsController } from "./screens/SecondGame/Instructions/HowtoplayController"; // remove later
+// import { HowtoplayController as Game2InstructionsController } from "./screens/SecondGame/Instructions/HowtoplayController"; // removed, only using main HowtoplayController
 // TEMPORARY: Import HUD test
 import { testHUD } from "./screens/HUD/HUDTest"; // remove later
 
@@ -60,7 +60,7 @@ let menuController: MenuController | null = null;
 let firstGameController: FirstGameController | null = null;
 let playerController: PlayerController | null = null;
 let instructionsController: HowtoplayController | null = null;
-let game2InstructionsController: Game2InstructionsController | null = null; // remove later
+// let game2InstructionsController: Game2InstructionsController | null = null; // removed, no such class
 
 // Initialize menu
 function initializeMenu() {
