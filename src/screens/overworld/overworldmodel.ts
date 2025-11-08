@@ -24,22 +24,25 @@ export class OverworldModel {
         // How many pixels the ship moves each time
         const MOVE_DISTANCE = 10;
         
+        // Ship size must match the view 
+        const SHIP_WIDTH = 40;
+        const SHIP_HEIGHT = 40;
         switch (direction) {
             case 'up':
                 // Move up, but don't go above the top of the sea (y=0)
                 this.shipPosition.y = Math.max(0, this.shipPosition.y - MOVE_DISTANCE);
                 break;
             case 'down':
-                // Move down, but don't go below the bottom of the sea
-                this.shipPosition.y = Math.min(this.seaHeight, this.shipPosition.y + MOVE_DISTANCE);
+                // Move down, but don't go below the bottom of the seaa
+                this.shipPosition.y = Math.min(this.seaHeight - SHIP_HEIGHT, this.shipPosition.y + MOVE_DISTANCE);
                 break;
             case 'left':
                 // Move left, but don't go past the left edge of the sea (x=0)
                 this.shipPosition.x = Math.max(0, this.shipPosition.x - MOVE_DISTANCE);
                 break;
             case 'right':
-                // Move right, but don't go past the right edge of the sea
-                this.shipPosition.x = Math.min(this.seaWidth, this.shipPosition.x + MOVE_DISTANCE);
+                // Move right, but don't go past the right edge of the sea (right edge)
+                this.shipPosition.x = Math.min(this.seaWidth - SHIP_WIDTH, this.shipPosition.x + MOVE_DISTANCE);
                 break;
         }
     }
