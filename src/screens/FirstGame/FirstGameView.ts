@@ -7,6 +7,14 @@ export class FirstGameView {
 		this.ctx = canvas.getContext('2d')!;
 	}
 
+	clear() {
+		const ctx = this.canvas.getContext("2d");
+		if (ctx) {
+		  ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+		}
+	  }
+	  
+
 	draw() {
 		// Clear and draw a simple placeholder screen
 		this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
