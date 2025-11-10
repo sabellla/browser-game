@@ -150,6 +150,27 @@ export class PlayerView {
             this.layer.batchDraw();
         }
 
+        /**
+         * Highlight the selected avatar with a gold border
+         * @param selectedAvatar The selected avatar type ('male' or 'female')
+         */
+        public highlightSelectedAvatar(selectedAvatar: string) {
+            const avatars = this.layer.find('.avatar') as Konva.Image[];
+
+            avatars.forEach((avatar) => {
+                const avatarType = (avatar as any).getAttr('avatarType');
+                if (avatarType === selectedAvatar) {
+                    avatar.stroke('gold');
+                    avatar.strokeWidth(4);
+                } else {
+                    avatar.stroke('transparent');
+                    avatar.strokeWidth(0);
+                }
+            });
+
+            this.layer.batchDraw();
+        }
+
 
     /**
      * This is where we draw all the shapes and words on the screen.
@@ -431,8 +452,9 @@ export class PlayerView {
      */
     public ShipColorSelection(handler: (color: string) => void) {
         this.layer.on('click', (e) => {
-            if (e.target.name() === 'shipColor') {
-                const color = e.target.getAttr('fill');
+            const target = e.target as any;
+            if (target.name() === 'shipColor') {
+                const color = target.getAttr('fill');
                 handler(color);
             }
         });
@@ -454,14 +476,12 @@ export class PlayerView {
      * @param handler This is the function the Controller gives us to run.
      */
     public AvatarSelection(handler: (avatar: string) => void) {
-        // We find all the rectangles on the screen.
-        this.layer.find('Rect').forEach(rect => {
-            // If the rectangle is an avatar box...
-            if (rect.getAttr('name') === 'avatar') {
-                // ...we tell it to run the Controller's function when it's clicked.
-                rect.on('click', () => {
-                    handler(rect.getAttr('avatarType'));
-                });
+        // We find all the images on the screen that are avatars.
+        this.layer.on('click', (e) => {
+            const target = e.target as any;
+            if (target.name() === 'avatar') {
+                const avatarType = target.getAttr('avatarType');
+                handler(avatarType);
             }
         });
     }

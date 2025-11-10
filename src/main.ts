@@ -2,10 +2,6 @@
 import { OverworldModel } from './screens/overworld/overworldmodel';
 import { OverworldView } from './screens/overworld/overworldview';
 import { OverworldController } from './screens/overworld/overoverworldcontroller';
-// Overworld MVC setup
-const overworldModel = new OverworldModel();
-const overworldView = new OverworldView();
-const overworldController = new OverworldController(overworldModel, overworldView);
 
 import { MenuController } from './screens/Menu/MenuController';
 import { FirstGameController } from './screens/FirstGame/FirstGameController';
@@ -18,6 +14,10 @@ import { HowtoplayController } from "./screens/Instructions/HowtoplayController"
 // TEMPORARY: Import HUD test
 import { testHUD } from "./screens/HUD/HUDTest"; // remove later
 
+// Overworld MVC setup
+const overworldModel = new OverworldModel();
+const overworldView = new OverworldView();
+const overworldController = new OverworldController(overworldModel, overworldView);
 
 // Create and set up the canvas
 const canvas = document.createElement("canvas");
