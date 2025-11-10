@@ -129,7 +129,7 @@ export class OverworldView {
 		if (!this.layer || !this.shipShape) return;
 		this.shipShape.x(position.x);
 		this.shipShape.y(position.y);
-		// Move the name label above the ship - positioned higher so it's not covered
+		// Move the name label above the ship
 		if (this.nameLabel) {
 			const labelWidth = this.nameLabel.width();
 			this.nameLabel.x(position.x  - labelWidth / 2); // Center above ship 
