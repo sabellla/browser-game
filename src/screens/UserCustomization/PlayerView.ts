@@ -119,7 +119,8 @@ export class PlayerView {
             shipImageSrc = '/ship(1).png'; // If the player picked white, we use the default ship picture.
         }
 
-        // We create a new image object.
+        // We create a new image object. creates all the images can ignore error 
+        // about the ship / avater iamge
         const imageObj = new Image();
         // We tell the computer what to do when the picture is ready.
         imageObj.onload = () => {
@@ -246,7 +247,7 @@ export class PlayerView {
             width: 150,
             height: 150,
             name: 'shipImage',
-        });
+        }as unknown as Konva.ImageConfig);
         this.layer.add(shipImage);
         this.updateShipImage('white');
 
@@ -288,7 +289,7 @@ export class PlayerView {
                 height: 100,
                 name: 'avatar',
                 avatarType: 'male',
-            });
+            }as unknown as Konva.ImageConfig); //silences the no image: warning 
             this.layer.add(maleAvatar);
             this.layer.batchDraw();
         });
@@ -310,7 +311,7 @@ export class PlayerView {
                 height: 100,
                 name: 'avatar',
                 avatarType: 'female',
-            });
+            }as unknown as Konva.ImageConfig);
             this.layer.add(femaleAvatar);
             this.layer.batchDraw();
         });
@@ -326,13 +327,16 @@ export class PlayerView {
 
 
         // This is the big button at the bottom to start the game.
+
         const startButton = new Konva.Label({
             x: this.stage.width() / 2 - 75, // Center the button
             y: 540,
+            name: 'startButton',
+            listening: true,
         });
 
         // We give the button a brown background and a shadow to make it look cool.
-        startButton.add(new Konva.Tag({
+        const startTag = new Konva.Tag({
             fill: '#8B4513',
             lineJoin: 'round',
             shadowColor: 'black',
@@ -340,17 +344,32 @@ export class PlayerView {
             shadowOffset: { x: 10, y: 10 },
             shadowOpacity: 0.5,
             cornerRadius: 10,
-        }));
+            listening: true,
+        });
+        startButton.add(startTag);
 
         // This is the text on the button.
-        startButton.add(new Konva.Text({
+        const startText = new Konva.Text({
             text: 'START GAME',
             fontFamily: 'Calibri',
             fontSize: 24,
             padding: 15,
             fill: 'white',
-        }));
+            listening: true,
+        });
+        startButton.add(startText);
         this.layer.add(startButton);
+        // Bring the button to the top so it receives pointer events
+        startButton.moveToTop();
+
+        // Attach click handler directly here for reliability
+        const startGameHandler = () => {
+            console.log('Start Game button clicked!');
+            if (this._startGameHandler) this._startGameHandler();
+        };
+        startTag.on('click', startGameHandler);
+        startText.on('click', startGameHandler);
+        startButton.on('click', startGameHandler);
 
         // The screen doesn't do anything when you click the button.
         // It waits for the Controller to tell it what to do.
@@ -424,9 +443,10 @@ export class PlayerView {
      * This tells the screen what to do when you click the start button.
      * @param handler This is the function the Controller gives us to run.
      */
+    private _startGameHandler?: () => void;
     public StartGame(handler: () => void) {
-        // We find the button and tell it to run the Controller's function when it's clicked.
-        this.layer.findOne('Label').on('click', handler);
+        // Store the handler for use in the click event
+        this._startGameHandler = handler;
     }
 
     /**
@@ -446,25 +466,7 @@ export class PlayerView {
         });
     }
 
-    /**
-     * This tells the screen what to do when you click on a skin tone color.
-     * @param handler This is the function the Controller gives us to run.
-     */
-    public SkinToneSelection(handler: (color: string) => void) {
-        // We find all the circles on the screen.
-        this.layer.find('Circle').forEach(circle => {
-            // If the circle is a skin tone circle...
-            if (circle.getAttr('name') === 'skinTone') {
-                // ...we tell it to run the Controller's function when it's clicked.
-                circle.on('click', () => {
-                    const color = circle.fill();
-                    if (color) {
-                        handler(color);
-                    }
-                });
-            }
-        });
-    }
+
 }
 
 

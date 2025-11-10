@@ -1,28 +1,82 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Pirates of the Linear Seas</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Pirata+One&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Pirata+One&display=swap"
+      rel="stylesheet"
+    />
     <style>
-        body {
-            margin: 0;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-            background-color: #1a1a1a;
-        }
-        canvas {
-            border: 2px solid #333;
-            background-color: white;
-        }
+      body {
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        background-color: #1a1a1a;
+      }
+      canvas {
+        border: 2px solid #333;
+        background-color: white;
+      }
+      /* TEMPORARY: Test button for SecondGame instructions */
+      #testButton {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        padding: 10px 20px;
+        background: linear-gradient(135deg, #228b22, #32cd32);
+        color: white;
+        border: 2px solid #ffd700;
+        border-radius: 8px;
+        font-family: "Pirata One", cursive;
+        font-size: 16px;
+        cursor: pointer;
+        z-index: 1000;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+      }
+      #testButton:hover {
+        background: linear-gradient(135deg, #32cd32, #228b22);
+        transform: scale(1.05);
+      }
+      /* TEMPORARY: HUD Test button */
+      #hudTestButton {
+        position: fixed;
+        top: 80px;
+        right: 20px;
+        padding: 10px 20px;
+        background: linear-gradient(135deg, #8b0000, #ff4500);
+        color: white;
+        border: 2px solid #ffd700;
+        border-radius: 8px;
+        font-family: "Pirata One", cursive;
+        font-size: 16px;
+        cursor: pointer;
+        z-index: 1000;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+      }
+      #hudTestButton:hover {
+        background: linear-gradient(135deg, #ff4500, #8b0000);
+        transform: scale(1.05);
+      }
     </style>
-</head>
-<body>
+  </head>
+  <body>
+    <!-- TEMPORARY: Test button for SecondGame instructions -->
+    <button id="testButton">🏝️ Test Island Instructions</button>
+    <!-- TEMPORARY: HUD Test button -->
+    <button id="hudTestButton">💖 Test HUD</button>
+    <!-- TEMPORARY: Container for HUD test -->
+    <div id="app"></div>
+
+  <!----> Show Overworld button delete later -->
+  <button id="showOverworldBtn" style="position:fixed;bottom:20px;right:20px;z-index:2000;">Show Overworld</button>
+  <div id="konva-container" style="display:none;width:800px;height:600px;"></div>
     <script type="module" src="src/main.ts"></script>
-</body>
+  </body>
 </html>
