@@ -201,7 +201,7 @@ function startGame() {
 
   // ⚠️ IMPORTANT: FirstGame is NOT started here automatically!
   // Instead, we expose a launcher that the overworld or free-moving boat logic can call.
-  // This keeps FirstGame decoupled from the start flow.
+  // This keeps FirstGame decoupled from the start flow..
   (window as any).launchFirstGame = (overridePlayerData?: {
     name: string;
     shipColor: string;
