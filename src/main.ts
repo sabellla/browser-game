@@ -81,12 +81,12 @@ function showUserCustomization() {
   const playerModel = new PlayerModel();
   lastPlayerModel = playerModel; //saves chose ship
   const playerView = new PlayerView('user-customization-container', playerModel);
-    playerController = new PlayerController(playerModel, playerView, showOverworldAfterCustomization);
+    playerController = new PlayerController(playerModel, playerView, showOverworld);
   playerController.init();
 }
 
 // Show the overworld after customization
-function showOverworldAfterCustomization() {
+function showOverworld() {
   // Hide the customization and menu/game screens
   customizationContainer.style.display = 'none';
   canvas.style.display = 'none';
@@ -167,7 +167,7 @@ function showHowTo() {
         instructionsController.destroy();
         instructionsController = null;
       }
-      startGame();
+        showOverworld();
     }
   );
 }
