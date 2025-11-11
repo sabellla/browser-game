@@ -78,17 +78,6 @@ export class PlayerController {
   };
 
   /**
-   * This function runs when you pick an avatar.
-   * @param avatar This is the avatar you picked.
-   */
-  private handleAvatarSelection = (avatar: string) => {
-    // We tell our box of information (Model) to save the new avatar.
-    this.model.setAvatar(avatar);
-    // We tell the screen (View) to show the new avatar you picked.
-    this.view.render();
-  };
-
-  /**
    * This function runs when you click the "Start Game" button.
    */
   private handleStartGame = () => {
