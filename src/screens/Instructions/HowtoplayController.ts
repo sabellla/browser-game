@@ -13,10 +13,11 @@ export class HowtoplayController {
     container: HTMLDivElement,
     width: number,
     height: number,
-    onComplete: () => void
+    onComplete: () => void,
+    gameType: "first" | "second" = "first" // Default to first game for backward compatibility
   ) {
     this.model = new HowtoplayModel();
-    this.view = new HowtoplayView(container, width, height);
+    this.view = new HowtoplayView(container, width, height, gameType);
     this.container = container;
 
     this.setupNavigationButtons(onComplete);
