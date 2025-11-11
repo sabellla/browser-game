@@ -1,7 +1,7 @@
- // fix structure later just for testing now 
-import { OverworldModel } from './screens/overworld/overworldmodel';
-import { OverworldView } from './screens/overworld/overworldview';
-import { OverworldController } from './screens/overworld/overoverworldcontroller';
+// fix structure later just for testing now
+import { OverworldModel } from "./screens/overworld/overworldmodel";
+import { OverworldView } from "./screens/overworld/overworldview";
+import { OverworldController } from "./screens/overworld/overoverworldcontroller";
 
 import { MenuController } from "./screens/Menu/MenuController";
 import { FirstGameController } from "./screens/FirstGame/FirstGameController";
@@ -17,7 +17,10 @@ import { testHUD } from "./screens/HUD/HUDTest"; // remove later
 // Overworld MVC setup
 const overworldModel = new OverworldModel();
 const overworldView = new OverworldView();
-const overworldController = new OverworldController(overworldModel, overworldView);
+const overworldController = new OverworldController(
+  overworldModel,
+  overworldView
+);
 
 // Create and set up the canvas
 const canvas = document.createElement("canvas");
@@ -91,10 +94,17 @@ function showUserCustomization() {
 
   const playerModel = new PlayerModel();
   lastPlayerModel = playerModel; //saves chose ship
-  
+
   //atke a looca at in local and see what happnes
-  const playerView = new PlayerView('user-customization-container', playerModel);
-    playerController = new PlayerController(playerModel, playerView, showOverworld);
+  const playerView = new PlayerView(
+    "user-customization-container",
+    playerModel
+  );
+  playerController = new PlayerController(
+    playerModel,
+    playerView,
+    showOverworld
+  );
   const playerView = new PlayerView(
     "user-customization-container",
     playerModel
@@ -295,12 +305,80 @@ function showHowTo() {
         instructionsController.destroy();
         instructionsController = null;
       }
-        showUserCustomization();
+      showUserCustomization();
     }
   );
 }
 
 // (Removed temporary Game2 instructions test helper to keep build clean)
+
+// TEMPORARY: Add test button for Second Game Instructions (Island)
+const testButton = document.getElementById("testButton");
+if (testButton) {
+  testButton.addEventListener("click", () => {
+    console.log("Showing Second Game Instructions (Island)...");
+
+    // Hide menu and other screens
+    if (menuController) {
+      menuController.dispose();
+      menuController = null;
+    }
+    canvas.style.display = "none";
+    customizationContainer.style.display = "none";
+    gameContainer.style.display = "block";
+    gameContainer.innerHTML = "";
+
+    // Show instructions for the second game
+    // This will eventually be triggered when player reaches first island
+    instructionsController = new HowtoplayController(
+      gameContainer,
+      800,
+      600,
+      () => {
+        // After instructions complete, show message that game is coming soon
+        console.log("Island instructions complete - game coming soon");
+        if (instructionsController) {
+          instructionsController.destroy();
+          instructionsController = null;
+        }
+
+        // Show coming soon message
+        gameContainer.innerHTML = `
+          <div style="
+            width: 800px;
+            height: 600px;
+            background: linear-gradient(to bottom, #1a1a2e, #0f3460);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-family: Arial, sans-serif;
+          ">
+            <h1 style="font-size: 48px; margin-bottom: 20px;">🏝️ Island Adventure</h1>
+            <p style="font-size: 24px; margin-bottom: 40px;">Second Game Coming Soon!</p>
+            <button id="backToMenuFromIsland" style="
+              padding: 15px 30px;
+              font-size: 20px;
+              background: #e94560;
+              color: white;
+              border: none;
+              border-radius: 10px;
+              cursor: pointer;
+            ">Back to Menu</button>
+          </div>
+        `;
+
+        document
+          .getElementById("backToMenuFromIsland")
+          ?.addEventListener("click", () => {
+            gameContainer.style.display = "none";
+            initializeMenu();
+          });
+      }
+    );
+  });
+}
 
 // TEMPORARY: Add test button listener (removed due to no Game2 test handler)
 
@@ -325,8 +403,15 @@ if (pirateTestButton) {
       shipColor: "green",
     };
 
-    // Go straight to the game
+    // Prepare the game container and expose the launcher
     startGame();
+
+    // Actually launch the FirstGame immediately for testing
+    setTimeout(() => {
+      if ((window as any).launchFirstGame) {
+        (window as any).launchFirstGame(playerData);
+      }
+    }, 100);
   });
 }
 

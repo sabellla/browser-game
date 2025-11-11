@@ -87,10 +87,6 @@ export class HowtoplayView {
     const ship = this.createSimpleShip(this.stage.width() / 2 - 60, 260);
     group.add(ship);
 
-    // Treasure chest in background (bottom right corner)
-    const chest = this.createTreasureChest(this.stage.width() - 130, 480);
-    group.add(chest);
-
     // Instructions text
     const instructions = new Konva.Text({
       x: 50,
@@ -136,36 +132,20 @@ export class HowtoplayView {
     });
     group.add(title);
 
-    // Player ship (left side)
-    const playerShip = this.createSimpleShip(100, 150);
-    group.add(playerShip);
-
-    // Enemy ship (right side, darker and mirrored)
-    const enemyShip = this.createEnemyShip(580, 150);
-    group.add(enemyShip);
-
-    // VS text between ships
-    const vsText = new Konva.Text({
-      x: this.stage.width() / 2 - 30,
-      y: 165,
-      text: "VS",
-      fontSize: 36,
-      fontFamily: "Pirata One, Arial",
-      fill: "#FF0000",
-      stroke: "#FFD700",
-      strokeWidth: 2,
-    });
-    group.add(vsText);
+    // Treasure chest
+    const chest = this.createTreasureChest(this.stage.width() / 2 - 40, 150);
+    group.add(chest);
 
     // Mission description
     const mission = new Konva.Text({
       x: 60,
-      y: 280,
+      y: 250,
       width: this.stage.width() - 120,
       text:
-        "🏴‍☠️ Engage in battle against enemy pirate ships!\n\n" +
+        "🏴‍☠️ Engage in battle against an enemy pirate ship!\n\n" +
         "📊 Solve graphing problems to aim your cannons\n\n" +
-        "💥 Hit the enemy ship to sink it\n\n" +
+        "💥 Hit the enemy ship 4 times to sink it\n\n" +
+        "🛡️ Each ship has 3 conditions (shields/positions)\n\n" +
         "⚠️ Watch out! The enemy will fire back at you!",
       fontSize: 17,
       fontFamily: "Arial",
@@ -276,103 +256,6 @@ export class HowtoplayView {
     const anim = new Konva.Animation((frame) => {
       if (frame) {
         const rotation = Math.sin(frame.time / 1000) * 2;
-        shipGroup.rotation(rotation);
-      }
-    }, this.layer);
-    anim.start();
-
-    return shipGroup;
-  }
-
-  // Helper method to create an enemy pirate ship (darker, menacing)
-  private createEnemyShip(x: number, y: number): Konva.Group {
-    const shipGroup = new Konva.Group({ x, y });
-
-    // Hull (darker wood)
-    const hull = new Konva.Path({
-      data: "M 0 40 L 20 0 L 100 0 L 120 40 L 100 50 L 20 50 Z",
-      fill: "#2C1810", // Much darker brown
-      stroke: "#1A0F08",
-      strokeWidth: 2,
-    });
-    shipGroup.add(hull);
-
-    // Mast
-    const mast = new Konva.Rect({
-      x: 55,
-      y: -60,
-      width: 4,
-      height: 60,
-      fill: "#1A0F08",
-    });
-    shipGroup.add(mast);
-
-    // Sail (tattered, darker)
-    const sail = new Konva.Path({
-      data: "M 59 -50 L 90 -30 L 59 -10 Z",
-      fill: "#404040", // Dark gray sail
-      stroke: "#202020",
-      strokeWidth: 1,
-    });
-    shipGroup.add(sail);
-
-    // Skull and crossbones flag
-    const flag = new Konva.Rect({
-      x: 55,
-      y: -70,
-      width: 20,
-      height: 12,
-      fill: "#000000", // Black flag
-    });
-    shipGroup.add(flag);
-
-    // Skull on flag (simple circle)
-    const skull = new Konva.Circle({
-      x: 65,
-      y: -64,
-      radius: 3,
-      fill: "#FFFFFF",
-    });
-    shipGroup.add(skull);
-
-    // Crossbones (X shape)
-    const crossbones1 = new Konva.Line({
-      points: [62, -62, 68, -66],
-      stroke: "#FFFFFF",
-      strokeWidth: 1,
-    });
-    shipGroup.add(crossbones1);
-
-    const crossbones2 = new Konva.Line({
-      points: [68, -62, 62, -66],
-      stroke: "#FFFFFF",
-      strokeWidth: 1,
-    });
-    shipGroup.add(crossbones2);
-
-    // Cannons visible (menacing detail)
-    const cannon1 = new Konva.Rect({
-      x: 20,
-      y: 30,
-      width: 15,
-      height: 3,
-      fill: "#333333",
-    });
-    shipGroup.add(cannon1);
-
-    const cannon2 = new Konva.Rect({
-      x: 85,
-      y: 30,
-      width: 15,
-      height: 3,
-      fill: "#333333",
-    });
-    shipGroup.add(cannon2);
-
-    // Animate the ship (slightly different timing for variety)
-    const anim = new Konva.Animation((frame) => {
-      if (frame) {
-        const rotation = Math.sin(frame.time / 1200) * 2;
         shipGroup.rotation(rotation);
       }
     }, this.layer);
