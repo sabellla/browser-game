@@ -40,4 +40,8 @@ vi.mock('../screens/FirstGame/FirstGameView', () => {
       controller.start();
       expect(mockDraw).toHaveBeenCalledTimes(1);
     });
+    
+    it('should exist', () => {
+      expect(FirstGameController).toBeDefined();
+    });
   });

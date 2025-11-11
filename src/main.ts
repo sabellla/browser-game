@@ -1,11 +1,34 @@
-import { MenuController } from "./screens/Menu/MenuController";
-import { FirstGameController } from "./screens/FirstGame/FirstGameController";
-import { PlayerModel } from "./screens/UserCustomization/PlayerModel";
-import { PlayerView } from "./screens/UserCustomization/PlayerView";
-import { PlayerController } from "./screens/UserCustomization/PlayerController";
+ // fix structure later just for testing now 
+import { OverworldModel } from './screens/overworld/overworldmodel';
+import { OverworldView } from './screens/overworld/overworldview';
+import { OverworldController } from './screens/overworld/overoverworldcontroller';
+// Overworld MVC setup
+const overworldModel = new OverworldModel();
+const overworldView = new OverworldView();
+const overworldController = new OverworldController(overworldModel, overworldView);
+
+// Show Overworld button logic
+const showOverworldBtn = document.getElementById('showOverworldBtn');
+const konvaContainer = document.getElementById('konva-container');
+if (showOverworldBtn && konvaContainer) {
+  showOverworldBtn.addEventListener('click', () => {
+    // Hide menu canvas and customization
+    canvas.style.display = 'none';
+    customizationContainer.style.display = 'none';
+    // Show overworld
+    konvaContainer.style.display = 'block';
+    overworldController.init('konva-container');
+  });
+}
+
+import { MenuController } from './screens/Menu/MenuController';
+import { FirstGameController } from './screens/FirstGame/FirstGameController';
+import { PlayerModel } from './screens/UserCustomization/PlayerModel';
+import { PlayerView } from './screens/UserCustomization/PlayerView';
+import { PlayerController } from './screens/UserCustomization/PlayerController';
 import { HowtoplayController } from "./screens/Instructions/HowtoplayController";
 // TEMPORARY: Import SecondGame instructions for testing
-import { HowtoplayController as Game2InstructionsController } from "./screens/SecondGame/Instructions/HowtoplayController"; // remove later
+// import { HowtoplayController as Game2InstructionsController } from "./screens/SecondGame/Instructions/HowtoplayController"; // removed, only using main HowtoplayController
 // TEMPORARY: Import HUD test
 import { testHUD } from "./screens/HUD/HUDTest"; // remove later
 
@@ -27,6 +50,8 @@ const gameContainer = document.createElement("div");
 gameContainer.style.position = "relative";
 gameContainer.style.width = "800px";
 gameContainer.style.height = "600px";
+// We are hiding the main game container so it doesn't show up when it's not supposed to
+gameContainer.style.display = 'none';
 document.body.appendChild(gameContainer);
 
 // Game state management
@@ -34,20 +59,7 @@ let menuController: MenuController | null = null;
 let firstGameController: FirstGameController | null = null;
 let playerController: PlayerController | null = null;
 let instructionsController: HowtoplayController | null = null;
-let game2InstructionsController: Game2InstructionsController | null = null; // remove later
-// Store player data from customization
-let playerData: { name: string; shipColor: string } | null = null;
-// Track if user has viewed instructions through "How To" button
-let hasViewedInstructionsViaHowTo: boolean = false;
-
-// localStorage key for tracking if instructions have been shown
-const INSTRUCTIONS_VIEWED_KEY = "piratesLinearSeas_firstGameInstructionsViewed";
-
-// Helper function to reset instructions flag (for testing)
-(window as any).resetInstructions = () => {
-  localStorage.removeItem(INSTRUCTIONS_VIEWED_KEY);
-  console.log("✅ Instructions flag reset! Next game will show instructions.");
-};
+// let game2InstructionsController: Game2InstructionsController | null = null; // removed, no such class
 
 // Initialize menu
 function initializeMenu() {
@@ -64,63 +76,72 @@ function initializeMenu() {
   menuController.start();
 }
 
-// Show user customization screen
+// Show user customization screen this to save the ship they chose
+let lastPlayerModel: PlayerModel | null = null;
 function showUserCustomization() {
   if (menuController) {
     menuController.dispose();
     menuController = null;
   }
 
-  canvas.style.display = "none";
-  gameContainer.style.display = "none";
-  customizationContainer.style.display = "block";
+  // This is to hide the canvas
+  canvas.style.display = 'none';
+  // This is to hide the game container
+  gameContainer.style.display = 'none';
+  // This is to show the customization container
+  customizationContainer.style.display = 'block';
 
   const playerModel = new PlayerModel();
-  const playerView = new PlayerView(
-    "user-customization-container",
-    playerModel
-  );
-  playerController = new PlayerController(playerModel, playerView);
+  lastPlayerModel = playerModel; //saves chose ship
+  const playerView = new PlayerView('user-customization-container', playerModel);
+    playerController = new PlayerController(playerModel, playerView, showOverworldAfterCustomization);
   playerController.init();
+}
 
-  // Override the start game handler to capture player data and transition
-  playerView.StartGame(() => {
-    // IMPORTANT: Save the player's name input to the model first!
-    playerModel.setPlayerName(playerView.getPlayerName());
-
-    // Save player data (including ship color!)
-    playerData = {
-      name: playerModel.getPlayerName() || "Captain",
-      shipColor: playerModel.getShipColor() || "white",
-    };
-
-    console.log("Player customization complete:", playerData);
-
-    // Clean up customization screen
-    customizationContainer.style.display = "none";
-
-    // Check if instructions have already been shown
-    const instructionsViewed = localStorage.getItem(INSTRUCTIONS_VIEWED_KEY);
-
-    // If user clicked "How To" from menu, OR instructions haven't been shown yet, show them
-    if (hasViewedInstructionsViaHowTo || !instructionsViewed) {
-      // Mark instructions as viewed
-      localStorage.setItem(INSTRUCTIONS_VIEWED_KEY, "true");
-      showHowTo();
-    } else {
-      // Skip instructions and go straight to game
-      startGame();
+// Show the overworld after customization
+function showOverworldAfterCustomization() {
+  // Hide the customization and menu/game screens
+  customizationContainer.style.display = 'none';
+  canvas.style.display = 'none';
+  gameContainer.style.display = 'none';
+  // Show the overworld
+  const konvaContainer = document.getElementById('konva-container');
+  if (konvaContainer) {
+    konvaContainer.style.display = 'block';
+    let playerName = lastPlayerModel ? lastPlayerModel.getPlayerName() : '';
+    overworldController.init(playerName);
+    // Set the ship image based on the color the player picked
+    if (lastPlayerModel) {
+      let color = lastPlayerModel.getShipColor();
+      let shipImageSrc = '/ship(1).png';
+      if (color === 'green') {
+        shipImageSrc = '/ship(4).png';
+      } else if (color === 'blue') {
+        shipImageSrc = '/ship(5).png';
+      } else if (color === 'yellow') {
+        shipImageSrc = '/ship(6).png';
+      } else if (color === 'white') {
+        shipImageSrc = '/ship(1).png';
+      }
+      overworldView.setShipImage(shipImageSrc);
+      overworldView.setPlayerName(playerName);
     }
-  });
+  }
 }
 
 // Start game function (this will be called when the game actually starts after customization)
 function startGame() {
-  // Dispose customization screen and switch to first game
-  if (playerController) {
-    customizationContainer.style.display = "none";
-    playerController = null;
-  }
+    // Dispose customization screen and switch to first game
+    if (playerController) {
+        // This is to hide the customization container
+        customizationContainer.style.display = 'none';
+        playerController = null;
+    }
+
+    // This is to hide the game container
+    gameContainer.style.display = 'none';
+    // This is to show the canvas
+    canvas.style.display = 'block';
 
   // Hide canvas and old game container, create new one for Konva
   canvas.style.display = "none";
@@ -157,7 +178,11 @@ function showHowTo() {
   }
 
   // Hide canvas, show game container
+  // This is to hide the canvas
   canvas.style.display = "none";
+  // This is to hide the customization container
+  customizationContainer.style.display = 'none';
+  // This is to show the game container
   gameContainer.style.display = "block";
 
   // Clear the container
