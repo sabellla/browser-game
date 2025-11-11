@@ -108,7 +108,7 @@ function showUserCustomization() {
   // Decide what happens after customization:
   // If user hasn't viewed instructions, show them first. Otherwise go to overworld.
   const nextStep = hasViewedInstructions
-    ? showOverworldAfterCustomization
+    ? showOverworld
     : showInstructionsBeforeOverworld;
 
   playerController = new PlayerController(playerModel, playerView, nextStep);
@@ -142,7 +142,7 @@ function showInstructionsBeforeOverworld() {
     gameContainer,
     800,
     600,
-    showOverworldAfterCustomization // After instructions, go to overworld
+    showOverworld // After instructions, go to overworld
   );
 }
 
