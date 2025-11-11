@@ -118,12 +118,11 @@ export class HUDView {
   private createHearts(
     group: Konva.Group,
     count: number,
-    isPlayer: boolean
+    _isPlayer: boolean // Prefixed with _ to indicate intentionally unused
   ): void {
     group.destroyChildren(); // Clear existing hearts
 
     const maxHearts = 4;
-    const heartSize = 20;
     const spacing = 25;
 
     for (let i = 0; i < maxHearts; i++) {
@@ -148,7 +147,6 @@ export class HUDView {
     group.destroyChildren(); // Clear existing skulls
 
     const maxSkulls = 4;
-    const skullSize = 20;
     const spacing = 25;
 
     for (let i = 0; i < maxSkulls; i++) {
