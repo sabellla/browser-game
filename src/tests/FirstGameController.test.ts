@@ -7,6 +7,7 @@ vi.mock('../screens/FirstGame/FirstGameView', () => {
   return {
     FirstGameView: vi.fn().mockImplementation(function (this: any) {
       this.draw = vi.fn();
+      this.setPlayerShipColor = vi.fn();
     }),
   };
 });
