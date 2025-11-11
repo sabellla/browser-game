@@ -289,7 +289,9 @@ export class PlayerView {
                 height: 100,
                 name: 'avatar',
                 avatarType: 'male',
-            }as unknown as Konva.ImageConfig); //silences the no image: warning 
+                stroke: this.model.getAvatar() === 'male' ? 'gold' : null,
+                strokeWidth: this.model.getAvatar() === 'male' ? 6 : 0,
+            } as unknown as Konva.ImageConfig);
             this.layer.add(maleAvatar);
             this.layer.batchDraw();
         });
@@ -311,7 +313,9 @@ export class PlayerView {
                 height: 100,
                 name: 'avatar',
                 avatarType: 'female',
-            }as unknown as Konva.ImageConfig);
+                stroke: this.model.getAvatar() === 'female' ? 'gold' : null,
+                strokeWidth: this.model.getAvatar() === 'female' ? 6 : 0,
+            } as unknown as Konva.ImageConfig);
             this.layer.add(femaleAvatar);
             this.layer.batchDraw();
         });
@@ -464,11 +468,13 @@ export class PlayerView {
                 if (img.getAttr('name') === 'avatar') {
                     img.on('click', () => {
                         const avatarType = img.getAttr('avatarType');
+                        this.highlightSelectedAvatar(avatarType); // highlight immediately
                         handler(avatarType);
-                        this.highlightSelectedAvatar(avatarType);
                     });
                 }
             });
+            // Also highlight the current avatar on first setup
+            this.highlightSelectedAvatar(this.model.getAvatar());
         }, 100); // Delay to ensure images are loaded
     }
 
