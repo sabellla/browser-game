@@ -453,17 +453,42 @@ export class PlayerView {
      * This tells the screen what to do when you click on an avatar box.
      * @param handler This is the function the Controller gives us to run.
      */
+    /**
+     * Sets up click handlers for avatar images and highlights the selected avatar.
+     * @param handler Function to call with the selected avatar type ('male' or 'female').
+     */
     public AvatarSelection(handler: (avatar: string) => void) {
-        // We find all the rectangles on the screen.
-        this.layer.find('Rect').forEach(rect => {
-            // If the rectangle is an avatar box...
-            if (rect.getAttr('name') === 'avatar') {
-                // ...we tell it to run the Controller's function when it's clicked.
-                rect.on('click', () => {
-                    handler(rect.getAttr('avatarType'));
-                });
+        // Wait for images to be loaded (Konva.Image.fromURL is async)
+        setTimeout(() => {
+            this.layer.find('Image').forEach(img => {
+                if (img.getAttr('name') === 'avatar') {
+                    img.on('click', () => {
+                        const avatarType = img.getAttr('avatarType');
+                        handler(avatarType);
+                        this.highlightSelectedAvatar(avatarType);
+                    });
+                }
+            });
+        }, 100); // Delay to ensure images are loaded
+    }
+
+    /**
+     * Highlights the selected avatar with a gold border.
+     * @param selectedAvatar 'male' or 'female'
+     */
+    public highlightSelectedAvatar(selectedAvatar: string) {
+        this.layer.find('Image').forEach(img => {
+            if (img.getAttr('name') === 'avatar') {
+                if (img.getAttr('avatarType') === selectedAvatar) {
+                    img.setAttr('stroke', 'gold');
+                    img.setAttr('strokeWidth', 6);
+                } else {
+                    img.setAttr('stroke', null);
+                    img.setAttr('strokeWidth', 0);
+                }
             }
         });
+        this.layer.batchDraw();
     }
 
 
