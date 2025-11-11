@@ -94,21 +94,10 @@ function showUserCustomization() {
 
   const playerModel = new PlayerModel();
   lastPlayerModel = playerModel; //saves chose ship
+  
 
-  //atke a looca at in local and see what happnes
-  const playerView = new PlayerView(
-    "user-customization-container",
-    playerModel
-  );
-  playerController = new PlayerController(
-    playerModel,
-    playerView,
-    showOverworld
-  );
-  const playerView = new PlayerView(
-    "user-customization-container",
-    playerModel
-  );
+  const playerView = new PlayerView('user-customization-container', playerModel);
+    playerController = new PlayerController(playerModel, playerView, showOverworld);
 
   // Decide what happens after customization:
   // If user hasn't viewed instructions, show them first. Otherwise go to overworld.
