@@ -46,13 +46,13 @@ export class PlayerView {
         // We draw everything for the first time.
         this.draw();
         this.stage.on('click', (e) => {
-        console.log('Stage clicked:', e.target.name());
+        console.log('Stage clicked:', (e.target as Konva.Node).name());
         });
 
         // This is like telling the computer to listen for clicks on the paper.
         this.stage.on('click', (e) => {
             // If the player clicks on the name box...
-            if (e.target.getAttr('name') === 'nameInputRect') {
+            if ((e.target as Konva.Node).getAttr('name') === 'nameInputRect') {
                 // ...we tell the computer that the player is typing their name.
                 this.isEditingName = true;
                 // We make the little blinking line appear.
@@ -435,8 +435,8 @@ export class PlayerView {
      */
     public ShipColorSelection(handler: (color: string) => void) {
         this.layer.on('click', (e) => {
-            if (e.target.name() === 'shipColor') {
-                const color = e.target.getAttr('fill');
+            if ((e.target as Konva.Node).name() === 'shipColor') {
+                const color = (e.target as Konva.Node).getAttr('fill');
                 handler(color);
             }
         });
