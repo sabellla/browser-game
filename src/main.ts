@@ -1,28 +1,7 @@
-// fix structure later just for testing now
-import { OverworldModel } from "./screens/overworld/overworldmodel";
-import { OverworldView } from "./screens/overworld/overworldview";
-import { OverworldController } from "./screens/overworld/overoverworldcontroller";
-// Overworld MVC setup
-const overworldModel = new OverworldModel();
-const overworldView = new OverworldView();
-const overworldController = new OverworldController(
-  overworldModel,
-  overworldView
-);
-
-// Show Overworld button logic
-const showOverworldBtn = document.getElementById("showOverworldBtn");
-const konvaContainer = document.getElementById("konva-container");
-if (showOverworldBtn && konvaContainer) {
-  showOverworldBtn.addEventListener("click", () => {
-    // Hide menu canvas and customization
-    canvas.style.display = "none";
-    customizationContainer.style.display = "none";
-    // Show overworld
-    konvaContainer.style.display = "block";
-    overworldController.init("konva-container");
-  });
-}
+ // fix structure later just for testing now 
+import { OverworldModel } from './screens/overworld/overworldmodel';
+import { OverworldView } from './screens/overworld/overworldview';
+import { OverworldController } from './screens/overworld/overoverworldcontroller';
 
 import { MenuController } from "./screens/Menu/MenuController";
 import { FirstGameController } from "./screens/FirstGame/FirstGameController";
@@ -34,6 +13,11 @@ import { HowtoplayController } from "./screens/Instructions/HowtoplayController"
 // import { HowtoplayController as Game2InstructionsController } from "./screens/SecondGame/Instructions/HowtoplayController"; // removed, only using main HowtoplayController
 // TEMPORARY: Import HUD test
 import { testHUD } from "./screens/HUD/HUDTest"; // remove later
+
+// Overworld MVC setup
+const overworldModel = new OverworldModel();
+const overworldView = new OverworldView();
+const overworldController = new OverworldController(overworldModel, overworldView);
 
 // Create and set up the canvas
 const canvas = document.createElement("canvas");
@@ -107,6 +91,10 @@ function showUserCustomization() {
 
   const playerModel = new PlayerModel();
   lastPlayerModel = playerModel; //saves chose ship
+  
+  //atke a looca at in local and see what happnes
+  const playerView = new PlayerView('user-customization-container', playerModel);
+    playerController = new PlayerController(playerModel, playerView, showOverworld);
   const playerView = new PlayerView(
     "user-customization-container",
     playerModel
@@ -154,7 +142,7 @@ function showInstructionsBeforeOverworld() {
 }
 
 // Show the overworld after customization
-function showOverworldAfterCustomization() {
+function showOverworld() {
   // Hide the customization and menu/game screens
   customizationContainer.style.display = "none";
   canvas.style.display = "none";
@@ -307,7 +295,7 @@ function showHowTo() {
         instructionsController.destroy();
         instructionsController = null;
       }
-      startGame();
+        showUserCustomization();
     }
   );
 }

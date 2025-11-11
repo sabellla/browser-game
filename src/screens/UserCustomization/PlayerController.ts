@@ -61,7 +61,17 @@ export class PlayerController {
   private handleShipColorSelection = (color: string) => {
     // We tell our box of information (Model) to save the new ship color.
     this.model.setShipColor(color);
-
+//look at aafter conflicts
+    /**
+     * This function runs when you pick an avatar.
+     * @param avatar This is the avatar you picked.
+     */
+    private handleAvatarSelection = (avatar: string) => {
+        // We tell our box of information (Model) to save the new avatar.
+        this.model.setAvatar(avatar);
+        // We tell the screen (View) to highlight the avatar you picked with a gold border.
+        this.view.highlightSelectedAvatar(avatar);
+    };
     // We tell the screen (View) to show the new color you picked.
     this.view.updateShipImage(color);
     this.view.highlightSelectedColor(color);

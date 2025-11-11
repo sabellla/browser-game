@@ -1,14 +1,15 @@
+// @vitest-environment jsdom
 import { describe, it, expect, beforeEach, type Mock, vi } from 'vitest';
 import { FirstGameController } from '../screens/FirstGame/FirstGameController';
 
 
 vi.mock('../screens/FirstGame/FirstGameView', () => {
-    return {
-      FirstGameView: vi.fn().mockImplementation(() => ({
-        draw: vi.fn(),
-      })),
-    };
-  });
+  return {
+    FirstGameView: vi.fn().mockImplementation(function (this: any) {
+      this.draw = vi.fn();
+    }),
+  };
+});
   
   import { FirstGameView } from '../screens/FirstGame/FirstGameView';
   
