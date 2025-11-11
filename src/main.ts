@@ -167,7 +167,7 @@ function showHowTo() {
         instructionsController.destroy();
         instructionsController = null;
       }
-        showOverworld();
+        showUserCustomization();
     }
   );
 }
