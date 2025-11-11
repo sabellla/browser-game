@@ -94,10 +94,16 @@ function showUserCustomization() {
 
   const playerModel = new PlayerModel();
   lastPlayerModel = playerModel; //saves chose ship
-  
 
-  const playerView = new PlayerView('user-customization-container', playerModel);
-    playerController = new PlayerController(playerModel, playerView, showOverworld);
+  const playerView = new PlayerView(
+    "user-customization-container",
+    playerModel
+  );
+  playerController = new PlayerController(
+    playerModel,
+    playerView,
+    showOverworld
+  );
 
   // Decide what happens after customization:
   // If user hasn't viewed instructions, show them first. Otherwise go to overworld.
@@ -317,7 +323,7 @@ if (testButton) {
     gameContainer.style.display = "block";
     gameContainer.innerHTML = "";
 
-    // Show instructions for the second game
+    // Show instructions for the second game with "second" gameType
     // This will eventually be triggered when player reaches first island
     instructionsController = new HowtoplayController(
       gameContainer,
@@ -364,7 +370,8 @@ if (testButton) {
             gameContainer.style.display = "none";
             initializeMenu();
           });
-      }
+      },
+      "second" // Pass gameType as "second" for island instructions
     );
   });
 }
