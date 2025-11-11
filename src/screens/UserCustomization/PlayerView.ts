@@ -466,8 +466,10 @@ export class PlayerView {
         setTimeout(() => {
             this.layer.find('Image').forEach(img => {
                 if (img.getAttr('name') === 'avatar') {
+                    img.off('click'); // Remove previous click listeners to avoid stacking
                     img.on('click', () => {
                         const avatarType = img.getAttr('avatarType');
+                        this.model.setAvatar(avatarType); // update model immediately
                         this.highlightSelectedAvatar(avatarType); // highlight immediately
                         handler(avatarType);
                     });
