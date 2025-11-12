@@ -1,3 +1,6 @@
+//This imported javascript chart helps us lay the foundation for our graphing 
+//component of the second game of the project, which we will overlay into the gameplay.
+
 import { Chart } from 'chart.js/auto';
 
 export type Point = { x: number; y: number };
@@ -82,13 +85,14 @@ export class Graph {
         }
     }
 
+    // Generate random whole number slope and y-intercept
     private generateRandomEquation(): void {
-        // Generate random whole number slope and y-intercept
+
         this.m = Math.floor(Math.random() * 5) - 2; // -2 to 2
-        if (this.m === 0) this.m = 1; // Avoid horizontal lines
+        if (this.m === 0) this.m = 1; // No horizontal lines (unhelpful!)
         this.b = Math.floor(Math.random() * 7) - 3; // -3 to 3
         
-        // No stored target points necessary for current implementation
+   
     }
 
     private cursorPoint: Point | null = null;
@@ -112,7 +116,7 @@ export class Graph {
         if (xValue === undefined || yValue === undefined) return;
         
         const point = {
-            x: Math.round(xValue), // Round to nearest whole number
+            x: Math.round(xValue), // Whole numbers only
             y: Math.round(yValue)
         };
 
@@ -347,7 +351,7 @@ export class Graph {
     private parseLinearEquation(input: string): { m: number; b: number } | null {
         if (!input) return null;
         
-        // Normalize input by removing spaces and converting to lowercase
+        // Normalize inputs, i.e. remove spaces and make lowercase
         const equation = input.toLowerCase().replace(/\s+/g, '');
         
         // Validate basic format "y=..."
