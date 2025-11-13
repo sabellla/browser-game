@@ -1,3 +1,4 @@
+
 {
   "compilerOptions": {
     "jsx": "react",
@@ -14,8 +15,8 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noImplicitReturns": true,
-    "skipLibCheck": true,
-    "types": ["vitest"]
+    "skipLibCheck": true, 
+    "types": ["vitest" ]
   },
-  "include": ["src", "src/tests", "vitest.config.ts"]
+  "include": ["src"]
 }

@@ -1,11 +1,8 @@
-// vitest.config.ts
-import { defineConfig } from 'vitest/config';
+import { defineConfig } from 'vite';
 
 export default defineConfig({
-  test: {
-    include: ['src/tests/**/*.test.ts'],
-    environment: 'jsdom',
-    testTimeout: 20000,
-    hookTimeout: 20000,
-  },
+  server: {
+    port: 3000,
+    open: true
+  }
 });
