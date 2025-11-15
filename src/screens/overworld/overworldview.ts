@@ -107,7 +107,7 @@ export class OverworldView {
 		}
 		this.nameLabel = new Konva.Text({
 			x: 100,
-			y: 80,
+			y: 55, // Positioned higher above the initial ship position (was 80, now 55)
 			text: displayName,
 			fontSize: 18,
 			fontFamily: 'Calibri',
@@ -132,8 +132,8 @@ export class OverworldView {
 		// Move the name label above the ship
 		if (this.nameLabel) {
 			const labelWidth = this.nameLabel.width();
-			this.nameLabel.x(position.x + 20 - labelWidth / 2); // Center above ship (ship is 40px wide)
-			this.nameLabel.y(position.y - 20);
+			this.nameLabel.x(position.x  - labelWidth / 2); // Center above ship 
+			this.nameLabel.y(position.y - 45); // Moved higher above the ship 
 		}
 		this.layer.batchDraw();
 	}

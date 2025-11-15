@@ -20,8 +20,8 @@ export class PlayerView {
 
     // These are special secret boxes where we can keep things we need to remember.
     private isEditingName: boolean = false; // This tells us if the player is currently typing their name.
-    private nameInputText: Konva.Text; // This is the text that shows the player's name.
-    private nameInputCursor: Konva.Line; // This is the little blinking line that shows where the player is typing.
+    private nameInputText!: Konva.Text; // This is the text that shows the player's name.
+    private nameInputCursor!: Konva.Line; // This is the little blinking line that shows where the player is typing.
 
     /**
      * This is a special function that runs when we first create our PlayerView screen.
@@ -46,13 +46,13 @@ export class PlayerView {
         // We draw everything for the first time.
         this.draw();
         this.stage.on('click', (e) => {
-        console.log('Stage clicked:', e.target.name());
+        console.log('Stage clicked:', (e.target as Konva.Node).name());
         });
 
         // This is like telling the computer to listen for clicks on the paper.
         this.stage.on('click', (e) => {
             // If the player clicks on the name box...
-            if (e.target.getAttr('name') === 'nameInputRect') {
+            if ((e.target as Konva.Node).getAttr('name') === 'nameInputRect') {
                 // ...we tell the computer that the player is typing their name.
                 this.isEditingName = true;
                 // We make the little blinking line appear.
@@ -289,7 +289,9 @@ export class PlayerView {
                 height: 100,
                 name: 'avatar',
                 avatarType: 'male',
-            }as unknown as Konva.ImageConfig); //silences the no image: warning 
+                stroke: this.model.getAvatar() === 'male' ? 'gold' : null,
+                strokeWidth: this.model.getAvatar() === 'male' ? 6 : 0,
+            } as unknown as Konva.ImageConfig);
             this.layer.add(maleAvatar);
             this.layer.batchDraw();
         });
@@ -311,7 +313,9 @@ export class PlayerView {
                 height: 100,
                 name: 'avatar',
                 avatarType: 'female',
-            }as unknown as Konva.ImageConfig);
+                stroke: this.model.getAvatar() === 'female' ? 'gold' : null,
+                strokeWidth: this.model.getAvatar() === 'female' ? 6 : 0,
+            } as unknown as Konva.ImageConfig);
             this.layer.add(femaleAvatar);
             this.layer.batchDraw();
         });
@@ -431,8 +435,8 @@ export class PlayerView {
      */
     public ShipColorSelection(handler: (color: string) => void) {
         this.layer.on('click', (e) => {
-            if (e.target.name() === 'shipColor') {
-                const color = e.target.getAttr('fill');
+            if ((e.target as Konva.Node).name() === 'shipColor') {
+                const color = (e.target as Konva.Node).getAttr('fill');
                 handler(color);
             }
         });
@@ -453,17 +457,46 @@ export class PlayerView {
      * This tells the screen what to do when you click on an avatar box.
      * @param handler This is the function the Controller gives us to run.
      */
+    /**
+     * Sets up click handlers for avatar images and highlights the selected avatar.
+     * @param handler Function to call with the selected avatar type ('male' or 'female').
+     */
     public AvatarSelection(handler: (avatar: string) => void) {
-        // We find all the rectangles on the screen.
-        this.layer.find('Rect').forEach(rect => {
-            // If the rectangle is an avatar box...
-            if (rect.getAttr('name') === 'avatar') {
-                // ...we tell it to run the Controller's function when it's clicked.
-                rect.on('click', () => {
-                    handler(rect.getAttr('avatarType'));
-                });
+        // Wait for images to be loaded (Konva.Image.fromURL is async)
+        setTimeout(() => {
+            this.layer.find('Image').forEach(img => {
+                if (img.getAttr('name') === 'avatar') {
+                    img.off('click'); // Remove previous click listeners to avoid stacking
+                    img.on('click', () => {
+                        const avatarType = img.getAttr('avatarType');
+                        this.model.setAvatar(avatarType); // update model immediately
+                        this.highlightSelectedAvatar(avatarType); // highlight immediately
+                        handler(avatarType);
+                    });
+                }
+            });
+            // Also highlight the current avatar on first setup
+            this.highlightSelectedAvatar(this.model.getAvatar());
+        }, 100); // Delay to ensure images are loaded
+    }
+
+    /**
+     * Highlights the selected avatar with a gold border.
+     * @param selectedAvatar 'male' or 'female'
+     */
+    public highlightSelectedAvatar(selectedAvatar: string) {
+        this.layer.find('Image').forEach(img => {
+            if (img.getAttr('name') === 'avatar') {
+                if (img.getAttr('avatarType') === selectedAvatar) {
+                    img.setAttr('stroke', 'gold');
+                    img.setAttr('strokeWidth', 6);
+                } else {
+                    img.setAttr('stroke', null);
+                    img.setAttr('strokeWidth', 0);
+                }
             }
         });
+        this.layer.batchDraw();
     }
 
 
