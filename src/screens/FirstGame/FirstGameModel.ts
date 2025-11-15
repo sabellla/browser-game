@@ -3,7 +3,7 @@ export class FirstGameModel {
 	private feedbackState: 'none' | 'correct' | 'incorrect';
 
 	constructor() {
-		this.correctAnswer = '10'; // placeholder for now
+		this.correctAnswer = '10'; // placeholder 
 		this.feedbackState = 'none';
 	}
 

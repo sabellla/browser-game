@@ -17,5 +17,5 @@
     "skipLibCheck": true, 
     "types": ["vitest" ]
   },
-  "include": ["src"]
+  "include": ["src", "src/tests"]
 }
