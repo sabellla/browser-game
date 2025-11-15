@@ -33,6 +33,8 @@ export class PlayerController {
     this.view = view;
     this.onStartGameCallback = onStartGameCallback;
 
+    console.log('PlayerController initialized with callback:', !!onStartGameCallback);
+
     // We are telling the screen (View) what to do when you click on things.
     // When you pick a ship color, we tell it to run our 'handleShipColorSelection' function.
     this.view.ShipColorSelection(this.handleShipColorSelection);
@@ -81,12 +83,17 @@ export class PlayerController {
    * This function runs when you click the "Start Game" button.
    */
   private handleStartGame = () => {
+    console.log('Start Game button clicked!');
     // We get the player's name from the screen (View) and save it in our box of information (Model).
     this.model.setPlayerName(this.view.getPlayerName());
+    console.log('Player name saved:', this.model.getPlayerName());
 
     // Call the callback to start the overworld if provided
     if (this.onStartGameCallback) {
+      console.log('Calling navigation callback...');
       this.onStartGameCallback();
+    } else {
+      console.log('No navigation callback provided!');
     }
   };
 }

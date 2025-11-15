@@ -80,6 +80,7 @@ function initializeMenu() {
 // Show user customization screen this to save the ship they chose
 let lastPlayerModel: PlayerModel | null = null;
 function showUserCustomization() {
+  console.log('Showing user customization screen...');
   if (menuController) {
     menuController.dispose();
     menuController = null;
@@ -149,6 +150,7 @@ function showInstructionsBeforeOverworld() {
 
 // Show the overworld after customization
 function showOverworld() {
+  console.log('Transitioning to overworld...');
   // Hide the customization and menu/game screens
   customizationContainer.style.display = "none";
   canvas.style.display = "none";

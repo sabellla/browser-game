@@ -73,6 +73,9 @@ export class OverworldView {
 		});
 		this.layer.add(sea);
 
+		// Add island1.png to the overworld
+		this.addIsland();
+
 		// Draw the ship! (We start with a blue rectangle, but this can be changed to a picture)
 		this.shipShape = new Konva.Rect({
 			x: 100,
@@ -163,7 +166,112 @@ export class OverworldView {
 		}
 	}
 
+	/**
+	 * addIsland: loads and displays island1.png on the overworld screen.
+	 */
+	private addIsland(): void {
+		// First island - upper right area
+		const imageObj1 = new window.Image();
+		imageObj1.onload = () => {
+			const island1 = new Konva.Image({
+				x: 500, // Position on the right side of the screen
+				y: 200, // Position it in the upper-middle area
+				image: imageObj1,
+				width: 200, // Make it a reasonable size
+				height: 200,
+			});
+			this.layer.add(island1);
+			this.layer.batchDraw();
+		};
+		imageObj1.onerror = (err) => {
+			console.error('Failed to load first island1.png:', err);
+		};
+		imageObj1.src = '/island1.png';
 
+		// Second island - lower left area
+		const imageObj2 = new window.Image();
+		imageObj2.onload = () => {
+			const island2 = new Konva.Image({
+				x: 100, // Position on the left side of the screen
+				y: 400, // Position it in the lower area
+				image: imageObj2,
+				width: 150, // Make it slightly smaller
+				height: 150,
+				rotation: 30, // Rotate 30 degrees clockwise
+				offsetX: 75, // Center the rotation around the middle of the island (width/2)
+				offsetY: 75, // Center the rotation around the middle of the island (height/2)
+			});
+			this.layer.add(island2);
+			this.layer.batchDraw();
+		};
+		imageObj2.onerror = (err) => {
+			console.error('Failed to load second island1.png:', err);
+		};
+		imageObj2.src = '/island1.png';
+
+		// Third island - upper left area
+		const imageObj3 = new window.Image();
+		imageObj3.onload = () => {
+			const island3 = new Konva.Image({
+				x: 280, 
+				y: 120, 
+				image: imageObj3,
+				width: 120, // Make it smaller
+				height: 120,
+				rotation: -25, // Rotate 25 degrees counter-clockwise
+				offsetX: 60, // Center the rotation around the middle of the island (width/2)
+				offsetY: 60, // Center the rotation around the middle of the island (height/2)
+			});
+			this.layer.add(island3);
+			this.layer.batchDraw();
+		};
+		imageObj3.onerror = (err) => {
+			console.error('Failed to load third island1.png:', err);
+		};
+		imageObj3.src = '/island1.png';
+
+		// Fourth island - lower right area
+		const imageObj4 = new window.Image();
+		imageObj4.onload = () => {
+			const island4 = new Konva.Image({
+				x: 450,
+				y: 430, 
+				image: imageObj4,
+				width: 200, 
+				height: 200,
+				rotation: 55, // Rotate 75 degrees clockwise
+				offsetX: 50, // Center the rotation around the middle of the island (width/2)
+				offsetY: 50, // Center the rotation around the middle of the island (height/2)
+			});
+			this.layer.add(island4);
+			this.layer.batchDraw();
+		};
+		imageObj4.onerror = (err) => {
+			console.error('Failed to load fourth island1.png:', err);
+		};
+		imageObj4.src = '/island1.png';
+
+		// Fifth island - center of the screen
+		const imageObj5 = new window.Image();
+		imageObj5.onload = () => {
+			const island5 = new Konva.Image({
+				x: 400, // Center horizontally (800/2 = 400)
+				y: 300, // Center vertically (600/2 = 300)
+				image: imageObj5,
+				width: 130, // Medium size
+				height: 130,
+				rotation: -15, // Slight counter-clockwise rotation
+				offsetX: 65, // Center the rotation around the middle of the island (width/2)
+				offsetY: 65, // Center the rotation around the middle of the island (height/2)
+			});
+			this.layer.add(island5);
+			this.layer.batchDraw();
+		};
+		imageObj5.onerror = (err) => {
+			console.error('Failed to load fifth island1.png:', err);
+		};
+		imageObj5.src = '/island1.png';
+	}
 
 	/**
 	 * setShipImage: replaces the ship rectangle with an image from the given URL.
