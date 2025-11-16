@@ -17,5 +17,5 @@
     "skipLibCheck": true, 
     "types": ["vitest" ]
   },
-  "include": ["src", "src/tests"]
+  "include": ["src", "**/*.test.ts"]
 }
