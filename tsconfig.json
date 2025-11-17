@@ -1,5 +1,6 @@
 {
   "compilerOptions": {
+    "jsx": "react",
     "target": "ESNext",
     "useDefineForClassFields": true,
     "module": "ESNext",
@@ -16,5 +17,5 @@
     "skipLibCheck": true, 
     "types": ["vitest" ]
   },
-  "include": ["src"]
+  "include": ["src", "**/*.test.ts"]
 }

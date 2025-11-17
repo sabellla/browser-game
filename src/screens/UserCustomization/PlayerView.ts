@@ -20,8 +20,8 @@ export class PlayerView {
 
     // These are special secret boxes where we can keep things we need to remember.
     private isEditingName: boolean = false; // This tells us if the player is currently typing their name.
-    private nameInputText: Konva.Text; // This is the text that shows the player's name.
-    private nameInputCursor: Konva.Line; // This is the little blinking line that shows where the player is typing.
+    private nameInputText!: Konva.Text; // This is the text that shows the player's name.
+    private nameInputCursor!: Konva.Line; // This is the little blinking line that shows where the player is typing.
 
     /**
      * This is a special function that runs when we first create our PlayerView screen.
@@ -46,13 +46,13 @@ export class PlayerView {
         // We draw everything for the first time.
         this.draw();
         this.stage.on('click', (e) => {
-        console.log('Stage clicked:', e.target.name());
+        console.log('Stage clicked:', (e.target as Konva.Node).name());
         });
 
         // This is like telling the computer to listen for clicks on the paper.
         this.stage.on('click', (e) => {
             // If the player clicks on the name box...
-            if (e.target.getAttr('name') === 'nameInputRect') {
+            if ((e.target as Konva.Node).getAttr('name') === 'nameInputRect') {
                 // ...we tell the computer that the player is typing their name.
                 this.isEditingName = true;
                 // We make the little blinking line appear.
@@ -119,7 +119,8 @@ export class PlayerView {
             shipImageSrc = '/ship(1).png'; // If the player picked white, we use the default ship picture.
         }
 
-        // We create a new image object.
+        // We create a new image object. creates all the images can ignore error 
+        // about the ship / avater iamge
         const imageObj = new Image();
         // We tell the computer what to do when the picture is ready.
         imageObj.onload = () => {
@@ -246,7 +247,7 @@ export class PlayerView {
             width: 150,
             height: 150,
             name: 'shipImage',
-        });
+        }as unknown as Konva.ImageConfig);
         this.layer.add(shipImage);
         this.updateShipImage('white');
 
@@ -288,7 +289,9 @@ export class PlayerView {
                 height: 100,
                 name: 'avatar',
                 avatarType: 'male',
-            });
+                stroke: this.model.getAvatar() === 'male' ? 'gold' : null,
+                strokeWidth: this.model.getAvatar() === 'male' ? 6 : 0,
+            } as unknown as Konva.ImageConfig);
             this.layer.add(maleAvatar);
             this.layer.batchDraw();
         });
@@ -310,7 +313,9 @@ export class PlayerView {
                 height: 100,
                 name: 'avatar',
                 avatarType: 'female',
-            });
+                stroke: this.model.getAvatar() === 'female' ? 'gold' : null,
+                strokeWidth: this.model.getAvatar() === 'female' ? 6 : 0,
+            } as unknown as Konva.ImageConfig);
             this.layer.add(femaleAvatar);
             this.layer.batchDraw();
         });
@@ -326,13 +331,16 @@ export class PlayerView {
 
 
         // This is the big button at the bottom to start the game.
+
         const startButton = new Konva.Label({
             x: this.stage.width() / 2 - 75, // Center the button
             y: 540,
+            name: 'startButton',
+            listening: true,
         });
 
         // We give the button a brown background and a shadow to make it look cool.
-        startButton.add(new Konva.Tag({
+        const startTag = new Konva.Tag({
             fill: '#8B4513',
             lineJoin: 'round',
             shadowColor: 'black',
@@ -340,17 +348,32 @@ export class PlayerView {
             shadowOffset: { x: 10, y: 10 },
             shadowOpacity: 0.5,
             cornerRadius: 10,
-        }));
+            listening: true,
+        });
+        startButton.add(startTag);
 
         // This is the text on the button.
-        startButton.add(new Konva.Text({
+        const startText = new Konva.Text({
             text: 'START GAME',
             fontFamily: 'Calibri',
             fontSize: 24,
             padding: 15,
             fill: 'white',
-        }));
+            listening: true,
+        });
+        startButton.add(startText);
         this.layer.add(startButton);
+        // Bring the button to the top so it receives pointer events
+        startButton.moveToTop();
+
+        // Attach click handler directly here for reliability
+        const startGameHandler = () => {
+            console.log('Start Game button clicked!');
+            if (this._startGameHandler) this._startGameHandler();
+        };
+        startTag.on('click', startGameHandler);
+        startText.on('click', startGameHandler);
+        startButton.on('click', startGameHandler);
 
         // The screen doesn't do anything when you click the button.
         // It waits for the Controller to tell it what to do.
@@ -412,8 +435,8 @@ export class PlayerView {
      */
     public ShipColorSelection(handler: (color: string) => void) {
         this.layer.on('click', (e) => {
-            if (e.target.name() === 'shipColor') {
-                const color = e.target.getAttr('fill');
+            if ((e.target as Konva.Node).name() === 'shipColor') {
+                const color = (e.target as Konva.Node).getAttr('fill');
                 handler(color);
             }
         });
@@ -424,47 +447,59 @@ export class PlayerView {
      * This tells the screen what to do when you click the start button.
      * @param handler This is the function the Controller gives us to run.
      */
+    private _startGameHandler?: () => void;
     public StartGame(handler: () => void) {
-        // We find the button and tell it to run the Controller's function when it's clicked.
-        this.layer.findOne('Label').on('click', handler);
+        // Store the handler for use in the click event
+        this._startGameHandler = handler;
     }
 
     /**
      * This tells the screen what to do when you click on an avatar box.
      * @param handler This is the function the Controller gives us to run.
      */
+    /**
+     * Sets up click handlers for avatar images and highlights the selected avatar.
+     * @param handler Function to call with the selected avatar type ('male' or 'female').
+     */
     public AvatarSelection(handler: (avatar: string) => void) {
-        // We find all the rectangles on the screen.
-        this.layer.find('Rect').forEach(rect => {
-            // If the rectangle is an avatar box...
-            if (rect.getAttr('name') === 'avatar') {
-                // ...we tell it to run the Controller's function when it's clicked.
-                rect.on('click', () => {
-                    handler(rect.getAttr('avatarType'));
-                });
-            }
-        });
+        // Wait for images to be loaded (Konva.Image.fromURL is async)
+        setTimeout(() => {
+            this.layer.find('Image').forEach(img => {
+                if (img.getAttr('name') === 'avatar') {
+                    img.off('click'); // Remove previous click listeners to avoid stacking
+                    img.on('click', () => {
+                        const avatarType = img.getAttr('avatarType');
+                        this.model.setAvatar(avatarType); // update model immediately
+                        this.highlightSelectedAvatar(avatarType); // highlight immediately
+                        handler(avatarType);
+                    });
+                }
+            });
+            // Also highlight the current avatar on first setup
+            this.highlightSelectedAvatar(this.model.getAvatar());
+        }, 100); // Delay to ensure images are loaded
     }
 
     /**
-     * This tells the screen what to do when you click on a skin tone color.
-     * @param handler This is the function the Controller gives us to run.
+     * Highlights the selected avatar with a gold border.
+     * @param selectedAvatar 'male' or 'female'
      */
-    public SkinToneSelection(handler: (color: string) => void) {
-        // We find all the circles on the screen.
-        this.layer.find('Circle').forEach(circle => {
-            // If the circle is a skin tone circle...
-            if (circle.getAttr('name') === 'skinTone') {
-                // ...we tell it to run the Controller's function when it's clicked.
-                circle.on('click', () => {
-                    const color = circle.fill();
-                    if (color) {
-                        handler(color);
-                    }
-                });
+    public highlightSelectedAvatar(selectedAvatar: string) {
+        this.layer.find('Image').forEach(img => {
+            if (img.getAttr('name') === 'avatar') {
+                if (img.getAttr('avatarType') === selectedAvatar) {
+                    img.setAttr('stroke', 'gold');
+                    img.setAttr('strokeWidth', 6);
+                } else {
+                    img.setAttr('stroke', null);
+                    img.setAttr('strokeWidth', 0);
+                }
             }
         });
+        this.layer.batchDraw();
     }
+
+
 }
 
 
