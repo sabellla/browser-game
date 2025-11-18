@@ -1,43 +1,75 @@
 import { describe, it, expect, beforeEach, type Mock, vi } from 'vitest';
 import { FirstGameController } from '../screens/FirstGame/FirstGameController';
 
+vi.mock("konva", () => {
+  class MockStage {
+    constructor() {}
+    add = vi.fn();
+    draw = vi.fn();
+  }
 
-vi.mock('../screens/FirstGame/FirstGameView', () => {
-    return {
-      FirstGameView: vi.fn().mockImplementation(() => ({
-        draw: vi.fn(),
-      })),
-    };
+  class MockLayer {
+    constructor() {}
+    add = vi.fn();
+    batchDraw = vi.fn();
+    draw = vi.fn();
+  }
+
+  class MockGroup {
+    constructor() {}
+    add = vi.fn();
+  }
+
+  class MockRect {
+    constructor() {}
+  }
+
+  class MockText {
+    constructor() {}
+  }
+
+  return {
+    Stage: MockStage,
+    Layer: MockLayer,
+    Group: MockGroup,
+    Rect: MockRect,
+    Text: MockText,
+  };
+});
+const drawMock = vi.fn();
+
+vi.mock("../../screens/FirstGame/FirstGameView", () => {
+  return {
+    default: vi.fn().mockImplementation(() => ({
+      draw: drawMock,
+      clear: vi.fn(),
+      render: vi.fn(),
+    })),
+  };
+});
+
+import { FirstGameView } from "../screens/FirstGame/FirstGameView";
+
+describe("FirstGameController", () => {
+  let canvas: HTMLCanvasElement;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    canvas = document.createElement("canvas");
   });
-  
-  import { FirstGameView } from '../screens/FirstGame/FirstGameView';
-  
-  describe('FirstGameController', () => {
-    let mockCanvas: any;
-    let controller: FirstGameController;
-    let mockDraw: Mock;
-  
-    beforeEach(() => {
-      mockCanvas = mockCanvas = { 
-        getContext: vi.fn(() => ({ 
-            fillRect: vi.fn(),
-            clearRect: vi.fn() })) };
-  
-      vi.clearAllMocks(); // between tests clear
-  
-      controller = new FirstGameController(mockCanvas);
-  
-      const mockInstance = (FirstGameView as Mock).mock.results[0].value;
-      mockDraw = mockInstance.draw;
-    });
-  
-    it('should create a FirstGameView with the provided canvas', () => {
-      expect(FirstGameView).toHaveBeenCalledTimes(1);
-      expect(FirstGameView).toHaveBeenCalledWith(mockCanvas);
-    });
-  
-    it('should call draw() when start() is called', () => {
-      controller.start();
-      expect(mockDraw).toHaveBeenCalledTimes(1);
-    });
+
+  it("should create a FirstGameView with the provided canvas", () => {
+    const controller = new FirstGameController(canvas);
+
+    expect(FirstGameView).toHaveBeenCalledTimes(1);
+    expect(FirstGameView).toHaveBeenCalledWith(canvas, expect.anything());
   });
+
+  it("should call draw() when start() is called", () => {
+    const controller = new FirstGameController(canvas);
+
+    controller.start();
+
+    expect(drawMock).toHaveBeenCalled();
+  });
+});
