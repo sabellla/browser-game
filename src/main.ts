@@ -25,13 +25,37 @@ const overworldController = new OverworldController(
   overworldView
 );
 
-// Create and set up the canvas
+// Create application container to center screens
+const appContainer = document.createElement('div');
+appContainer.id = 'app-container';
+appContainer.style.display = 'flex';
+appContainer.style.justifyContent = 'center';
+appContainer.style.alignItems = 'center';
+appContainer.style.width = '100%';
+appContainer.style.height = '100vh';
+appContainer.style.boxSizing = 'border-box';
+appContainer.style.padding = '0';
+document.body.style.margin = '0';
+document.body.appendChild(appContainer);
+
+// Create a fixed-size inner container (this will be scaled to fit the viewport)
+const uiContainer = document.createElement('div');
+uiContainer.id = 'ui-container';
+uiContainer.style.width = '800px';
+uiContainer.style.height = '600px';
+uiContainer.style.position = 'relative';
+uiContainer.style.transformOrigin = 'center center';
+uiContainer.style.boxSizing = 'border-box';
+appContainer.appendChild(uiContainer);
+
+// Create and set up the canvas (logical drawing resolution remains 800x600)
 const canvas = document.createElement("canvas");
 canvas.width = 800;
 canvas.height = 600;
-document.body.appendChild(canvas);
+canvas.style.display = 'block';
+canvas.style.boxShadow = '0 4px 10px rgba(0,0,0,0.2)';
+uiContainer.appendChild(canvas);
 
-// may need to make into one container later
 // Create a container for the user customization screen
 const customizationContainer = document.createElement("div");
 customizationContainer.id = "user-customization-container";
@@ -40,7 +64,9 @@ document.body.appendChild(customizationContainer);
 
 // Create a container div for Konva-based screens
 const gameContainer = document.createElement("div");
-gameContainer.style.position = "relative";
+gameContainer.style.position = "absolute";
+gameContainer.style.top = '0';
+gameContainer.style.left = '0';
 gameContainer.style.width = "800px";
 gameContainer.style.height = "600px";
 // We are hiding the main game container so it doesn't show up when it's not supposed to
