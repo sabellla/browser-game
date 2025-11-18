@@ -30,6 +30,8 @@ export class OverworldModel {
         // Ship size must match the view 
         const SHIP_WIDTH = 40;
         const SHIP_HEIGHT = 40;
+        // The ship's offset.x is 20 (centered), so the left edge is at x - 20
+        const SHIP_OFFSET_X = 20;
         switch (direction) {
             case 'up':
                 // Move up, but don't go above the top of the sea (y=0)
@@ -40,12 +42,12 @@ export class OverworldModel {
                 this.shipPosition.y = Math.min(this.seaHeight - SHIP_HEIGHT, this.shipPosition.y + MOVE_DISTANCE);
                 break;
             case 'left':
-                // Move left, but don't go past the left edge of the sea (x=0)
-                this.shipPosition.x = Math.max(0, this.shipPosition.x - MOVE_DISTANCE);
+                // Move left, but don't go past the left edge of the sea (x=0 + offset)
+                this.shipPosition.x = Math.max(SHIP_OFFSET_X, this.shipPosition.x - MOVE_DISTANCE);
                 break;
             case 'right':
                 // Move right, but don't go past the right edge of the sea (right edge)
-                this.shipPosition.x = Math.min(this.seaWidth - SHIP_WIDTH, this.shipPosition.x + MOVE_DISTANCE);
+                this.shipPosition.x = Math.min(this.seaWidth - SHIP_WIDTH + SHIP_OFFSET_X, this.shipPosition.x + MOVE_DISTANCE);
                 break;
         }
     }
