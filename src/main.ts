@@ -2,6 +2,9 @@
 import { OverworldModel } from "./screens/overworld/overworldmodel";
 import { OverworldView } from "./screens/overworld/overworldview";
 import { OverworldController } from "./screens/overworld/overoverworldcontroller";
+import { SecondGameController } from "./screens/SecondGame/SecondGameController"; // ⬅️ add
+
+
 
 import { MenuController } from "./screens/Menu/MenuController";
 import { FirstGameController } from "./screens/FirstGame/FirstGameController";
@@ -47,6 +50,7 @@ document.body.appendChild(gameContainer);
 // Game state management
 let menuController: MenuController | null = null;
 let firstGameController: FirstGameController | null = null;
+let secondGameController: SecondGameController | null = null;                 // ⬅️ add next to other controllers
 let playerController: PlayerController | null = null;
 let instructionsController: HowtoplayController | null = null;
 // let game2InstructionsController: Game2InstructionsController | null = null; // removed, no such class
@@ -71,11 +75,41 @@ function initializeMenu() {
 
   menuController = new MenuController(
     canvas,
-    showUserCustomization, // Called when "Start Game" is clicked
-    showHowTo // Called when "How To" is clicked
+    showUserCustomization, // "Start Game"
+    showHowTo,             // "How To"
+    startSecondGame        // ✅ NEW: second minigame
   );
   menuController.start();
 }
+function startSecondGame() {
+  console.log("Starting Second Minigame…");
+
+  // Clean up / hide other screens
+  if (menuController) { menuController.dispose(); menuController = null; }
+  if (instructionsController) { instructionsController.destroy?.(); instructionsController = null; }
+  if (playerController) { customizationContainer.style.display = "none"; playerController = null; }
+  firstGameController = null;
+
+  // This minigame uses the main canvas (not the Konva div)
+  gameContainer.style.display = "none";
+  canvas.style.display = "block";
+
+  // Restart controller fresh
+  secondGameController?.dispose?.();
+  secondGameController = new SecondGameController(canvas);
+  secondGameController.start();
+
+  // (Optional) add a temporary back-to-menu hotkey while testing
+  window.addEventListener("keydown", onBackToMenuOnce, { once: true });
+  function onBackToMenuOnce(e: KeyboardEvent) {
+    if (e.key === "Escape") {
+      secondGameController?.dispose?.();
+      secondGameController = null;
+      initializeMenu();
+    }
+  }
+}
+
 
 // Show user customization screen this to save the ship they chose
 let lastPlayerModel: PlayerModel | null = null;
