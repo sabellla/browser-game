@@ -4,6 +4,7 @@ import Konva from "konva";
 export class OverworldView {
 	private stage!: Konva.Stage;
 	private layer!: Konva.Layer;
+
 	private shipShape!: Konva.Shape;
 	private nameLabel?: Konva.Text;
 	private seaWidth: number = 800;
@@ -32,7 +33,9 @@ export class OverworldView {
 			default:
 				angle = 0;
 		}
+		// Only rotate the ship shape, not the entire layer
 		this.shipShape.rotation(angle);
+		// Only redraw the main layer (not the debug layer)
 		this.layer.batchDraw();
 	}
 
@@ -56,6 +59,8 @@ export class OverworldView {
 		// Make a clear sheet to draw on (the layer)
 		this.layer = new Konva.Layer();
 		this.stage.add(this.layer);
+
+
 
 		// Draw the sea! It's a big blue rectangle with a gradient.
 		const sea = new Konva.Rect({
@@ -272,6 +277,8 @@ export class OverworldView {
 		};
 		imageObj5.src = '/island1.png';
 	}
+
+
 
 	/**
 	 * setShipImage: replaces the ship rectangle with an image from the given URL.

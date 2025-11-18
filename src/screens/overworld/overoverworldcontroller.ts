@@ -8,8 +8,7 @@ import { OverworldView } from './overworldview';
 export class OverworldController {
 	private model: OverworldModel;
 	private view: OverworldView;
-	private visitedIslands: Set<string> = new Set(); // Track which islands have been visited
-	private currentIsland: string | null = null; // Track which island we're currently on
+
 
 	constructor(model: OverworldModel, view: OverworldView) {
 		this.model = model;
@@ -31,6 +30,7 @@ export class OverworldController {
 		window.addEventListener('keydown', (e) => {
 			let moved = false;
 			let direction: 'up' | 'down' | 'left' | 'right' | undefined = undefined;
+			
 			switch (e.key.toLowerCase()) {
 				case 'w':
 					this.model.moveShip('up');
@@ -56,58 +56,9 @@ export class OverworldController {
 			if (moved && direction) {
 				this.view.setShipPosition(this.model.getShipPosition());
 				this.view.setShipDirection(direction);
-				
-				// Check for island collision
-				const collidedIsland = this.model.checkIslandCollision();
-				
-				// Only trigger collision if we're entering a new island
-				if (collidedIsland && collidedIsland !== this.currentIsland) {
-					this.currentIsland = collidedIsland;
-					this.handleIslandCollision(collidedIsland);
-				} else if (!collidedIsland) {
-					// We're no longer on any island
-					this.currentIsland = null;
-				}
 			}
 		});
 	}
 
-	/**
-	 * Handles collision with an island - triggers screen transition
-	 * @param islandId The ID of the collided island
-	 */
-	private handleIslandCollision(islandId: string) {
-		console.log(`Ship entered ${islandId}!`);
-		
-		const isFirstVisit = !this.visitedIslands.has(islandId);
-		this.visitedIslands.add(islandId);
-		
-		// Show different messages for first visit vs return visit
-		const visitType = isFirstVisit ? 'discovered' : 'returned to';
-		
-		switch (islandId) {
-			case 'island1':
-				alert(`You ${visitType} the First Island! (This will open the First Game)`);
-				// TODO: Trigger first game screen
-				break;
-			case 'island2':
-				alert(`You ${visitType} the Second Island! (This will open a different screen)`);
-				// TODO: Trigger second game or different screen
-				break;
-			case 'island3':
-				alert(`You ${visitType} the Third Island!`);
-				// TODO: Trigger another screen
-				break;
-			case 'island4':
-				alert(`You ${visitType} the Fourth Island!`);
-				// TODO: Trigger another screen
-				break;
-			case 'island5':
-				alert(`You ${visitType} the Central Island!`);
-				// TODO: Trigger central hub or special screen
-				break;
-			default:
-				alert(`You ${visitType} an unknown island: ${islandId}`);
-		}
-	}
+
 }
