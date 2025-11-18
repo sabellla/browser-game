@@ -175,7 +175,7 @@ export class PlayerView {
             width: this.stage.width(),
             text: 'PERSONALIZE YOUR ADVENTURE',
             fontSize: 30,
-            fontFamily: 'Calibri',
+            fontFamily: 'Pirata One',
             fill: 'black',
             align: 'center',
         });
@@ -187,7 +187,7 @@ export class PlayerView {
             y: 80,
             text: "CAPTAIN'S NAME",
             fontSize: 20,
-            fontFamily: 'Calibri',
+            fontFamily: 'Pirata One',
             fill: 'black',
         });
         this.layer.add(captainNameLabel);
@@ -212,7 +212,7 @@ export class PlayerView {
             y: 120,
             text: this.model.getPlayerName(),
             fontSize: 18,
-            fontFamily: 'Calibri',
+            fontFamily: 'Pirata One',
             fill: 'black',
         });
         this.layer.add(this.nameInputText);
@@ -235,7 +235,7 @@ export class PlayerView {
             y: 80,
             text: 'SHIP COLOR',
             fontSize: 20,
-            fontFamily: 'Calibri',
+            fontFamily: 'Pirata One',
             fill: 'black',
         });
         this.layer.add(shipColorLabel);
@@ -274,7 +274,7 @@ export class PlayerView {
             width: this.stage.width(),
             text: 'CHOOSE YOUR CHARCTER',
             fontSize: 20,
-            fontFamily: 'Calibri',
+            fontFamily: 'Pirata One',
             fill: 'black',
             align: 'center',
         });
@@ -355,7 +355,7 @@ export class PlayerView {
         // This is the text on the button.
         const startText = new Konva.Text({
             text: 'START GAME',
-            fontFamily: 'Calibri',
+            fontFamily: 'Pirata One',
             fontSize: 24,
             padding: 15,
             fill: 'white',

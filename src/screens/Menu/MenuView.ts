@@ -140,7 +140,7 @@ export class MenuView {
     private drawButton(button: { x: number; y: number; width: number; height: number }, text: string) {
       this.ctx.fillStyle = '#673826ff';
       this.ctx.fillRect(button.x, button.y, button.width, button.height);
-      this.ctx.font = '24px Arial';
+      this.ctx.font = '24px "Pirata One"';
       this.ctx.fillStyle = 'white';
       this.ctx.textAlign = 'center';
       this.ctx.fillText(text, button.x + button.width / 2, button.y + button.height / 2 + 8);
