@@ -124,7 +124,7 @@ export class FirstGameView {
     this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
 
     this.ctx.fillStyle = "#fff";
-    this.ctx.font = "bold 40px Arial";
+    this.ctx.font = "bold 40px \"Pirata One\"";
     this.ctx.textAlign = "center";
     this.ctx.fillText(
       "First Game Screen",
@@ -132,7 +132,7 @@ export class FirstGameView {
       this.canvas.height / 2
     );
 
-    this.ctx.font = "18px Arial";
+    this.ctx.font = "18px \"Pirata One\"";
     this.ctx.fillText(
       "TODO: implement gameplay",
       this.canvas.width / 2,
@@ -386,7 +386,7 @@ export class FirstGameView {
         y: -30,
         text: this.model.playerName,
         fontSize: 16,
-        fontFamily: "Arial",
+        fontFamily: "Pirata One",
         fill: "white",
         stroke: "black",
         strokeWidth: 1,
@@ -480,7 +480,7 @@ export class FirstGameView {
       y: y - 60,
       text: isEnemy ? "HIT! 💥" : "OUCH! 💔",
       fontSize: 24,
-      fontFamily: "Arial",
+      fontFamily: "Pirata One",
       fill: "white",
       stroke: "black",
       strokeWidth: 2,
@@ -513,7 +513,7 @@ export class FirstGameView {
 
     // 🎨 Coworker's simplified canvas approach
     if (this.canvas && this.ctx) {
-      this.ctx.font = "18px Arial";
+      this.ctx.font = "18px \"Pirata One\"";
       this.ctx.textAlign = "center";
 
       if (feedbackState === "correct") {
@@ -540,7 +540,7 @@ export class FirstGameView {
       y: 250,
       text: feedbackState === "correct" ? "✅ Correct!" : "❌ Incorrect!",
       fontSize: 48,
-      fontFamily: "Arial Black",
+      fontFamily: "Pirata One",
       fill: feedbackState === "correct" ? "#00FF00" : "#FF0000",
       stroke: feedbackState === "correct" ? "#008800" : "#880000",
       strokeWidth: 3,

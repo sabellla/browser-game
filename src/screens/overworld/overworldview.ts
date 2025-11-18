@@ -102,7 +102,7 @@ export class OverworldView {
 		let tempText = new Konva.Text({
 			text: displayName,
 			fontSize: 15,
-			fontFamily: 'Calibri',
+			fontFamily: 'Pirata One',
 		});
 		if (tempText.width() > maxNameWidth) {
 			// add ... if too long
@@ -118,7 +118,7 @@ export class OverworldView {
 			y: 55, // Positioned higher above the initial ship position (was 80, now 55)
 			text: displayName,
 			fontSize: 18,
-			fontFamily: 'Calibri',
+			fontFamily: 'Pirata One',
 			fill: 'white',
 			align: 'center',
 			width: maxNameWidth,
@@ -154,7 +154,7 @@ export class OverworldView {
 			let tempText = new Konva.Text({
 				text: displayName,
 				fontSize: 18,
-				fontFamily: 'Calibri',
+				fontFamily: 'Pirata One',
 			});
 			if (tempText.width() > maxNameWidth) {
 				// Truncate and add ellipsis if too long

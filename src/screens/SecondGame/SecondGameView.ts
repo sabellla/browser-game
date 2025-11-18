@@ -26,7 +26,7 @@ export class SecondGameView {
   // optional helper text
   ctx.fillStyle = "#8a8a8a";
   ctx.textAlign = "center";
-  ctx.font = "16px system-ui";
+  ctx.font = "16px \"Pirata One\"";
   ctx.fillText("Blank screen", w / 2, h / 2);
 }
 
@@ -56,7 +56,7 @@ export class SecondGameView {
    if (!this.mapImg) {
      ctx.fillStyle = "#fff";
      ctx.textAlign = "center";
-     ctx.font = "16px system-ui";
+     ctx.font = "16px \"Pirata One\"";
      ctx.fillText("Loading island…", w / 2, h / 2);
      return;
    }
