@@ -11,17 +11,20 @@ export function createQuizOverlay(): OverlayHandles {
   root.style.position = "absolute";
   root.style.inset = "0";
   root.style.display = "none";
-  root.style.alignItems = "center";
-  root.style.justifyContent = "center";
+  root.style.alignItems = "left";
+  root.style.justifyContent = "flex-start"; // move left
+  
   root.style.pointerEvents = "none";
 
   const card = document.createElement("div");
   card.style.pointerEvents = "auto";
-  card.style.minWidth = "380px";
-  card.style.maxWidth = "520px";
+  card.style.minWidth = "300px";      // wider
+  card.style.maxWidth = "320px";      // more rectangular
+  card.style.padding = "12px 16px";   // slightly flatter padding
+  card.style.marginTop = "40px";      // push card UP
+  card.style.marginRight = "45px";     // push card LEFT so it avoids the climbing title  
   card.style.background = "rgba(12, 18, 32, 0.9)";
-  card.style.borderRadius = "16px";
-  card.style.padding = "18px 20px";
+  card.style.borderRadius = "12px";
   card.style.boxShadow = "0 10px 40px rgba(0,0,0,0.45)";
   card.style.color = "#eaf2ff";
   card.style.fontFamily = "system-ui, -apple-system, Segoe UI, Roboto";

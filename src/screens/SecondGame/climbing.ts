@@ -1,6 +1,14 @@
 // climbing.ts
 import type { Region } from "./regions";
 
+
+const mountainImg = new Image();
+mountainImg.src = "/Climbing/mountain_background.png";
+
+const progressMountainImg = new Image();
+progressMountainImg.src = "/Climbing/Progress_Mountain.png";
+
+
 /**
  * Lightweight screen module that paints a simple "Climbing" scene on the canvas
  * and provides an optional DOM Back button. The controller decides when to show
@@ -26,8 +34,17 @@ export function createClimbingScreen(): ClimbingHandles {
     ctx.clearRect(0, 0, w, h);
 
     // Background
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, w, h);
+    if (mountainImg.complete) {
+      ctx.drawImage(mountainImg, 0, 0, w, h);
+    } else {
+      // If not yet loaded, fill with placeholder color
+      ctx.fillStyle = "#d9d9d9";
+      ctx.fillRect(0, 0, w, h);
+
+      // Redraw once loaded
+      mountainImg.onload = () => draw(region);
+    }
+
 
     // Title
     ctx.fillStyle = "#0f172a";
@@ -42,18 +59,8 @@ export function createClimbingScreen(): ClimbingHandles {
       ctx.fillText(`Region: ${region.name ?? region.id}`, w / 2, 92);
     }
 
-    // Placeholder rope
-    ctx.strokeStyle = "#9ca3af";
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(w / 2, 120);
-    ctx.lineTo(w / 2, h - 120);
-    ctx.stroke();
+   
 
-    // Small instruction
-    ctx.fillStyle = "#6b7280";
-    ctx.font = "13px system-ui, -apple-system, Segoe UI, Roboto";
-    ctx.fillText("Solve the puzzle to climb to the next ledge.", w / 2, h - 80);
   }
 
   function ensureUiRoot(host: HTMLElement) {
@@ -71,6 +78,17 @@ export function createClimbingScreen(): ClimbingHandles {
     if (!canvas || !canvas.parentElement) return;
     const root = ensureUiRoot(canvas.parentElement);
     root.innerHTML = "";
+
+    const progressImg = document.createElement("img");
+    progressImg.src = "/Climbing/Progress_Mountain.png";
+    progressImg.style.position = "absolute";
+    progressImg.style.right = "20px";
+    progressImg.style.bottom = "20px";
+    progressImg.style.width = "220px"; // adjust size
+    progressImg.style.pointerEvents = "none"; // don't block clicks
+    root.appendChild(progressImg);
+
+
 
     const back = document.createElement("button");
     back.textContent = "← Back";
