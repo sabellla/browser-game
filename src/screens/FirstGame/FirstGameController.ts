@@ -2,6 +2,8 @@ import { FirstGameModel } from "./FirstGameModel";
 import { FirstGameView } from "./FirstGameView";
 import { HUDModel } from "../HUD/HUDModel";
 import { HUDController } from "../HUD/HUDController";
+import { KonvaTransitionManager } from "../../effects/transitions/KonvaTransitionManager";
+import { BattleScreen } from "../Battle/BattleScreen";
 
 /**
  * FirstGameController - The Boss of the Game
@@ -27,6 +29,10 @@ export class FirstGameController {
   private animationFrameId: number | null = null;
   private canvas?: HTMLCanvasElement;
   private button?: HTMLButtonElement;
+  private transitionManager: KonvaTransitionManager;
+  private battleScreen: BattleScreen | null = null;
+  private isTransitioning = false;
+  private battleAudio?: HTMLAudioElement;
 
   /**
    * Constructor - Set up the game
@@ -79,6 +85,9 @@ export class FirstGameController {
     // Initial HUD update
     this.hudController.update();
 
+    // Set up transition manager to run wave curtain effects safely under the HUD bar
+    this.transitionManager = new KonvaTransitionManager(this.view.getStage(), 70);
+
     // Set up event listeners
     this.setupEventListeners();
   }
@@ -115,6 +124,9 @@ export class FirstGameController {
       case "intro":
         this.handleIntro();
         break;
+      case "transitioning":
+        this.handleTransitioning();
+        break;
       case "playing":
         this.handlePlaying();
         break;
@@ -143,13 +155,15 @@ export class FirstGameController {
     this.model.moveEnemyForward(1.5);
 
     // Check if intro is complete
-    if (this.model.checkIntroComplete()) {
+    if (this.model.checkIntroComplete() && !this.isTransitioning) {
       console.log("⚔️ Intro complete! Battle begins!");
-      this.hudController.setObjective(
-        "Battle has begun! Solve equations to fire cannons!"
-      );
-      // TODO: Show instructions or start battle mechanics
+      this.beginBattleTransition();
     }
+  }
+
+  private handleTransitioning(): void {
+    // Keep ships locked together while the transition plays
+    this.model.alignShipsForBattle();
   }
 
   /**
@@ -454,6 +468,72 @@ export class FirstGameController {
     // Destroy the view
     this.view.destroy();
 
+    this.battleScreen?.destroy();
+    this.battleScreen = null;
+    if (this.battleAudio) {
+      this.battleAudio.pause();
+      this.battleAudio = undefined;
+    }
+
     console.log("🧹 Game cleaned up");
+  }
+
+  private beginBattleTransition(): void {
+    if (this.isTransitioning) return;
+
+    this.isTransitioning = true;
+    this.model.storeBattlePositions();
+    this.model.alignShipsForBattle();
+    this.model.setGameState("transitioning");
+    this.startBattleTransition();
+  }
+
+  private startBattleTransition(): void {
+    const container = this.view.getStage().container();
+
+    this.playBattleAudio();
+
+    void this.transitionManager
+      .play(
+        "waveCurtain",
+        async () => {
+          if (!this.battleScreen) {
+            this.battleScreen = new BattleScreen(container);
+          }
+          this.battleScreen.show();
+        },
+        { durationMs: 2800 }
+      )
+      .then(() => {
+        this.model.alignShipsForBattle();
+        this.model.setGameState("playing");
+        this.isTransitioning = false;
+        this.hudController.setObjective(
+          "Graph battle underway! Solve equations to fire cannons!"
+        );
+      })
+      .catch(() => {
+        this.model.alignShipsForBattle();
+        this.model.setGameState("playing");
+        this.isTransitioning = false;
+      });
+  }
+
+  private playBattleAudio(): void {
+    if (typeof Audio === "undefined") return;
+
+    if (!this.battleAudio) {
+      this.battleAudio = new Audio("/sfx/battle-sound.mp3");
+      this.battleAudio.preload = "auto";
+      this.battleAudio.volume = 0.8;
+    }
+
+    try {
+      this.battleAudio.load();
+      this.battleAudio.currentTime = 0;
+      void this.battleAudio.play();
+    } catch {
+      // Ignore autoplay restrictions silently
+    }
   }
 }

@@ -1,549 +1,353 @@
-//This imported javascript chart helps us lay the foundation for our graphing 
-//component of the second game of the project, which we will overlay into the gameplay.
+import {
+  Chart,
+  ChartConfiguration,
+  ChartData,
+  ScatterDataPoint,
+  registerables,
+  ScriptableScaleContext,
+} from "chart.js";
 
-import { Chart } from 'chart.js/auto';
+Chart.register(...registerables);
 
-export type Point = { x: number; y: number };
+export interface GraphOptions {
+  width?: number;
+  height?: number;
+  equation?: string;
+  slope?: number;
+  intercept?: number;
+  victoryThreshold?: number;
+  onMatch?: () => void;
+  /** legacy flags kept for compatibility; no-op */
+  defaultEquation?: string;
+  showInput?: boolean;
+}
 
-export type GraphMode = 'create' | 'plotting' | 'interpreting';
+interface GraphState {
+  slope: number;
+  intercept: number;
+  matched: boolean;
+}
 
 export class Graph {
-    private container: HTMLElement;
-    private chart: Chart | null = null;
-    private equationInput: HTMLInputElement | null = null;
-    private points: Point[] = [];
-    private m: number = 1; // slope
-    private b: number = 0; // intercept
-    private mode: GraphMode = 'create';
-    private clickedPoints: Point[] = [];
-    private onModeChange?: (mode: GraphMode) => void;
+  private readonly container: HTMLElement;
+  private readonly options: GraphOptions;
+  private readonly targetLabel: HTMLSpanElement;
+  private readonly canvas: HTMLCanvasElement;
+  private chart: Chart | null = null;
+  private targetSlope: number;
+  private targetIntercept: number;
+  private targetPoints: ScatterDataPoint[];
+  private state: GraphState;
+  private readonly keyHandler = (event: KeyboardEvent) => this.handleKeyDown(event);
+  private displayEquation: string;
 
-    constructor(container: HTMLElement, options: {
-        showInput?: boolean;
-        defaultEquation?: string;
-        width?: number;
-        height?: number;
-        mode?: GraphMode;
-        onModeChange?: (mode: GraphMode) => void;
-    } = {}) {
-        this.container = container;
-        this.mode = options.mode || 'create';
-        this.onModeChange = options.onModeChange;
-        this.setupUI(options);
+  constructor(container: HTMLElement, options: GraphOptions = {}) {
+    this.container = container;
+    this.options = options;
+
+    const providedEquation = options.equation ?? options.defaultEquation;
+    const parsed = providedEquation ? this.parseEquation(providedEquation) : null;
+    const initialSlope = options.slope ?? parsed?.slope ?? this.randomSlope();
+    const initialIntercept = options.intercept ?? parsed?.intercept ?? this.randomIntercept();
+
+    this.targetSlope = initialSlope;
+    this.targetIntercept = initialIntercept;
+    this.state = {
+      slope: 1,
+      intercept: 0,
+      matched: false,
+    };
+    this.displayEquation = providedEquation ?? this.formatEquation(this.targetSlope, this.targetIntercept);
+
+    const { label, canvas } = this.setupUI();
+    this.targetLabel = label;
+    this.canvas = canvas;
+
+    this.targetPoints = this.generateLinePoints(this.targetSlope, this.targetIntercept);
+    this.chart = new Chart(this.canvas, this.buildConfig());
+    this.updateDisplays();
+
+    window.addEventListener("keydown", this.keyHandler);
+  }
+
+  destroy(): void {
+    window.removeEventListener("keydown", this.keyHandler);
+    if (this.chart) {
+      this.chart.destroy();
+      this.chart = null;
     }
+    this.container.innerHTML = "";
+  }
 
-    setMode(mode: GraphMode): void {
-        this.mode = mode;
-        this.clickedPoints = [];
-        // Ensure any prior mousemove tracking is removed when switching modes
-        if (this.chart && this.chart.canvas) {
-            try {
-                this.chart.canvas.removeEventListener('mousemove', this.handleMouseMove);
-            } catch (e) {
-                // ignore
-            }
-        }
-        
-        // Remove any existing message
-        const existingMessage = this.container.querySelector('.mode-message');
-        if (existingMessage) {
-            existingMessage.remove();
-        }
+  private setupUI() {
+    this.container.innerHTML = "";
+    this.container.style.display = "flex";
+    this.container.style.flexDirection = "column";
+    this.container.style.alignItems = "flex-end";
+    this.container.style.gap = "8px";
 
-        if (mode === 'plotting') {
-            this.generateRandomEquation();
-            // Create message element for plotting mode
-            const message = document.createElement('div');
-            message.className = 'mode-message';
-            message.style.marginTop = '10px';
-            message.style.padding = '10px';
-            message.style.backgroundColor = '#e8f5e9';
-            message.style.borderRadius = '5px';
-            message.textContent = `Find two points on the line: y = ${this.m}x + ${this.b}`;
-            this.container.appendChild(message);
-            // Clear the graph
-            this.points = [];
-            this.updateChart();
-        } else if (mode === 'interpreting') {
-            this.generateRandomEquation();
-            // Generate and show the points for the line
-            this.generatePoints();
-            this.updateChart();
-            // Create message element for interpreting mode
-            const message = document.createElement('div');
-            message.className = 'mode-message';
-            message.style.marginTop = '10px';
-            message.style.padding = '10px';
-            message.style.backgroundColor = '#e8f5e9';
-            message.style.borderRadius = '5px';
-            message.textContent = 'What is the equation of this line? Enter the slope and y-intercept below.';
-            this.container.appendChild(message);
-        }
-        
-        if (this.onModeChange) {
-            this.onModeChange(mode);
-        }
-    }
+    const label = document.createElement("span");
+    label.style.fontSize = "18px";
+    label.style.fontWeight = "600";
+    label.style.color = "#ffd700";
+    label.style.textShadow = "1px 1px 2px rgba(0,0,0,0.6)";
+    label.style.wordBreak = "keep-all";
+    this.container.appendChild(label);
 
-    // Generate random whole number slope and y-intercept
-    private generateRandomEquation(): void {
+    const canvas = document.createElement("canvas");
+    const width = this.options.width ?? 320;
+    const height = this.options.height ?? width;
+    const size = Math.min(width, height);
+    canvas.width = size;
+    canvas.height = size;
+    canvas.style.border = "2px solid #ffd700";
+    canvas.style.borderRadius = "8px";
+    canvas.style.background = "rgba(0, 0, 0, 0.35)";
+    canvas.style.boxShadow = "0 4px 12px rgba(0,0,0,0.4)";
+    this.container.appendChild(canvas);
 
-        this.m = Math.floor(Math.random() * 5) - 2; // -2 to 2
-        if (this.m === 0) this.m = 1; // No horizontal lines (unhelpful!)
-        this.b = Math.floor(Math.random() * 7) - 3; // -3 to 3
-        
-   
-    }
+    return { label, canvas };
+  }
 
-    private cursorPoint: Point | null = null;
+  private buildConfig(): ChartConfiguration {
+    const playerPoints = this.generateLinePoints(this.state.slope, this.state.intercept);
+    const data: ChartData<"scatter"> = {
+      datasets: [
+        {
+          label: "Target",
+          data: this.targetPoints,
+          showLine: true,
+          borderColor: "#ffd700",
+          borderWidth: 2,
+          pointRadius: 0,
+        },
+        {
+          label: "Player",
+          data: playerPoints,
+          showLine: true,
+          borderColor: "#16f1ff",
+          borderWidth: 2,
+          pointRadius: 0,
+        },
+      ],
+    };
 
-    private handleCanvasClick(event: MouseEvent): void {
-        if (this.mode === 'create') return;
-        if (!this.chart) return;
-
-        const canvas = this.chart.canvas;
-        const rect = canvas.getBoundingClientRect();
-        const x = event.clientX - rect.left;
-        const y = event.clientY - rect.top;
-        
-        // Convert pixel coordinates to graph coordinates
-        const xScale = this.chart.scales.x;
-        const yScale = this.chart.scales.y;
-        
-        const xValue = xScale.getValueForPixel(x);
-        const yValue = yScale.getValueForPixel(y);
-        
-        if (xValue === undefined || yValue === undefined) return;
-        
-        const point = {
-            x: Math.round(xValue), // Whole numbers only
-            y: Math.round(yValue)
-        };
-
-        if (point.x < -10 || point.x > 10 || point.y < -10 || point.y > 10) return;
-
-        this.clickedPoints.push(point);
-        
-        if (this.mode === 'plotting' && this.clickedPoints.length === 1) {
-            // After first point, start tracking mouse movement
-            canvas.addEventListener('mousemove', this.handleMouseMove);
-        } else if (this.mode === 'plotting' && this.clickedPoints.length === 2) {
-            // After second point, stop tracking mouse
-            canvas.removeEventListener('mousemove', this.handleMouseMove);
-            this.cursorPoint = null;
-            this.checkPlottedPoints();
-        }
-        
-        this.updateChart();
-    }
-
-    private handleMouseMove = (event: MouseEvent) => {
-        if (this.mode !== 'plotting' || this.clickedPoints.length !== 1 || !this.chart) return;
-
-        const canvas = this.chart.canvas;
-        const rect = canvas.getBoundingClientRect();
-        const x = event.clientX - rect.left;
-        const y = event.clientY - rect.top;
-        
-        const xScale = this.chart.scales.x;
-        const yScale = this.chart.scales.y;
-        
-        const xValue = xScale.getValueForPixel(x);
-        const yValue = yScale.getValueForPixel(y);
-        
-        if (xValue === undefined || yValue === undefined) return;
-        
-        this.cursorPoint = {
-            x: Math.round(xValue),
-            y: Math.round(yValue)
-        };
-        
-        this.updateChart();
-    }
-
-    private setupUI(options: {
-        showInput?: boolean;
-        defaultEquation?: string;
-        width?: number;
-        height?: number;
-        mode?: GraphMode;
-    }): void {
-        const {
-            showInput = true,
-            defaultEquation = 'y = x',
-            width = 400,
-            height = 300,
-        } = options;
-
-        // Mode selection buttons
-        const modeContainer = document.createElement('div');
-        modeContainer.style.marginBottom = '10px';
-
-        const createModeButton = document.createElement('button');
-        createModeButton.textContent = 'Create';
-        createModeButton.onclick = () => this.setMode('create');
-        
-        const plottingModeButton = document.createElement('button');
-        plottingModeButton.textContent = 'Plotting';
-        plottingModeButton.onclick = () => this.setMode('plotting');
-        
-        const interpretingModeButton = document.createElement('button');
-        interpretingModeButton.textContent = 'Interpreting';
-        interpretingModeButton.onclick = () => this.setMode('interpreting');
-
-        [createModeButton, plottingModeButton, interpretingModeButton].forEach(btn => {
-            btn.style.marginRight = '10px';
-            btn.style.padding = '5px 10px';
-            modeContainer.appendChild(btn);
-        });
-
-        this.container.appendChild(modeContainer);
-
-        // Optional input (only shown in create mode)
-        if (showInput) {
-            const inputContainer = document.createElement('div');
-            inputContainer.style.marginBottom = '10px';
-            inputContainer.className = 'equation-input';
-
-            const label = document.createElement('label');
-            label.textContent = 'Equation (y = mx + b): ';
-            label.style.marginRight = '8px';
-
-            this.equationInput = document.createElement('input');
-            this.equationInput.type = 'text';
-            this.equationInput.value = defaultEquation;
-            this.equationInput.style.width = '160px';
-
-            inputContainer.appendChild(label);
-            inputContainer.appendChild(this.equationInput);
-            this.container.appendChild(inputContainer);
-
-            this.equationInput.addEventListener('input', () => {
-                if (this.mode === 'create') {
-                    this.setEquation(this.equationInput!.value);
-                }
-            });
-
-            // Create submit button for interpreting mode
-            const submitButton = document.createElement('button');
-            submitButton.textContent = 'Submit Line';
-            submitButton.style.marginLeft = '8px';
-            submitButton.style.padding = '4px 12px';
-            inputContainer.appendChild(submitButton);
-
-            // Handle submit button click in interpreting mode
-            submitButton.onclick = () => {
-                if (this.mode === 'interpreting' && this.equationInput) {
-                    const equation = this.equationInput.value;
-                    const parsed = this.parseLinearEquation(equation);
-                    if (parsed) {
-                        this.submitInterpretation(parsed.m, parsed.b);
-                    }
-                }
-            };
-
-            // Show/hide input based on mode and update placeholder
-            const updateInputVisibility = (mode: GraphMode) => {
-                inputContainer.style.display = mode === 'create' || mode === 'interpreting' ? 'block' : 'none';
-                if (this.equationInput) {
-                    if (mode === 'interpreting') {
-                        this.equationInput.placeholder = 'Enter equation (e.g., y = 2x + 1)';
-                        submitButton.style.display = 'inline-block';
-                        // Clear any previous input
-                        this.equationInput.value = '';
-                    } else {
-                        this.equationInput.placeholder = '';
-                        submitButton.style.display = 'none';
-                    }
-                }
-            };
-            updateInputVisibility(this.mode);
-            this.onModeChange = (mode) => updateInputVisibility(mode);
-        }
-
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        this.container.appendChild(canvas);
-
-        this.initializeChart(canvas);
-
-        // Set initial equation
-        this.setEquation(defaultEquation);
-    }
-
-    private initializeChart(canvas: HTMLCanvasElement): void {
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return;
-
-        canvas.addEventListener('click', (e) => this.handleCanvasClick(e));
-
-        this.chart = new Chart(ctx, {
-            type: 'scatter',
-            data: {
-                datasets: [
-                    // axis indicator lines (thin, behind)
-                    {
-                        label: 'x-axis-indicator',
-                        data: [{ x: -10, y: 0 }, { x: 10, y: 0 }],
-                        showLine: true,
-                        borderColor: '#000000',
-                        borderWidth: 1,
-                        pointRadius: 0,
-                        order: 1
-                    },
-                    {
-                        label: 'y-axis-indicator',
-                        data: [{ x: 0, y: -10 }, { x: 0, y: 10 }],
-                        showLine: true,
-                        borderColor: '#000000',
-                        borderWidth: 1,
-                        pointRadius: 0,
-                        order: 1
-                    },
-                    // equation (plotted on top)
-                    {
-                        label: 'Equation',
-                        data: [],
-                        showLine: true,
-                        borderColor: 'rgb(75, 192, 192)',
-                        backgroundColor: 'rgba(75, 192, 192, 0.5)',
-                        pointRadius: 2,
-                        order: 3
-                    }
-                ]
+    return {
+      type: "scatter",
+      data,
+      options: {
+        responsive: false,
+        animation: false,
+        scales: {
+          x: {
+            type: "linear",
+            min: -5,
+            max: 5,
+            grid: {
+              color: (ctx: ScriptableScaleContext) =>
+                this.isOriginTick(ctx) ? "#ffd700" : "rgba(255,255,255,0.2)",
+              lineWidth: (ctx: ScriptableScaleContext) =>
+                this.isOriginTick(ctx) ? 2 : 1,
             },
-            options: {
-                scales: {
-                    x: {
-                        type: 'linear',
-                        position: 'bottom',
-                        min: -5,
-                        max: 5,
-                        ticks: {
-                            stepSize: 1,
-                            maxTicksLimit: 11, // Show all ticks from -5 to 5
-                        },
-                        title: { display: true, text: 'x' }
-                    },
-                    y: {
-                        type: 'linear',
-                        position: 'left',
-                        min: -5,
-                        max: 5,
-                        ticks: {
-                            stepSize: 1,
-                            maxTicksLimit: 11, // Show all ticks from -5 to 5
-                        },
-                        title: { display: true, text: 'y' }
-                    }
-                },
-                responsive: false,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: { display: false }
-                }
-            }
-        });
+            border: {
+              display: false,
+            },
+            ticks: {
+              stepSize: 1,
+              color: "#ffffff",
+            },
+          },
+          y: {
+            type: "linear",
+            min: -5,
+            max: 5,
+            grid: {
+              color: (ctx: ScriptableScaleContext) =>
+                this.isOriginTick(ctx) ? "#ffd700" : "rgba(255,255,255,0.2)",
+              lineWidth: (ctx: ScriptableScaleContext) =>
+                this.isOriginTick(ctx) ? 2 : 1,
+            },
+            border: {
+              display: false,
+            },
+            ticks: {
+              stepSize: 1,
+              color: "#ffffff",
+            },
+          },
+        },
+        plugins: {
+          legend: { display: false },
+          tooltip: { enabled: false },
+        },
+      },
+    };
+  }
+
+  private generateLinePoints(slope: number, intercept: number): ScatterDataPoint[] {
+    const points: ScatterDataPoint[] = [];
+    for (let x = -5; x <= 5; x += 0.25) {
+      const y = slope * x + intercept;
+      if (y < -5 || y > 5) continue;
+      points.push({ x: Number(x.toFixed(2)), y: Number(y.toFixed(2)) });
+    }
+    return points;
+  }
+
+  private handleKeyDown(event: KeyboardEvent) {
+    if (this.state.matched) return;
+
+    let handled = false;
+    switch (event.key) {
+      case "ArrowUp":
+        this.adjustIntercept(0.1);
+        handled = true;
+        break;
+      case "ArrowDown":
+        this.adjustIntercept(-0.1);
+        handled = true;
+        break;
+      case "ArrowLeft":
+        this.adjustSlope(-0.1);
+        handled = true;
+        break;
+      case "ArrowRight":
+        this.adjustSlope(0.1);
+        handled = true;
+        break;
     }
 
-    // Parse linear equation strings like "y = 2x + 1", "y = x", "y=-3x+4"
-    private parseLinearEquation(input: string): { m: number; b: number } | null {
-        if (!input) return null;
-        
-        // Normalize inputs, i.e. remove spaces and make lowercase
-        const equation = input.toLowerCase().replace(/\s+/g, '');
-        
-        // Validate basic format "y=..."
-        if (!equation.startsWith('y=')) {
-            return null;
-        }
-        
-        // Get right-hand side of equation
-        const rhs = equation.slice(2);
-        
-        // Case 1: Just a number (y = 5)
-        if (!rhs.includes('x')) {
-            const b = parseFloat(rhs);
-            return isNaN(b) ? null : { m: 0, b };
-        }
-        
-        // Case 2: Just x (y = x or y = -x)
-        if (rhs === 'x') return { m: 1, b: 0 };
-        if (rhs === '-x') return { m: -1, b: 0 };
-        
-        // Case 3: mx or mx+b
-        // Split at x to get slope and intercept parts
-        const [slopePart, interceptPart] = rhs.split('x');
-        
-        // Parse slope
-        let m: number;
-        if (slopePart === '' || slopePart === '+') {
-            m = 1;
-        } else if (slopePart === '-') {
-            m = -1;
-        } else {
-            m = parseFloat(slopePart);
-            if (isNaN(m)) return null;
-        }
-        
-        // Parse intercept if it exists
-        let b = 0;
-        if (interceptPart) {
-            b = parseFloat(interceptPart);
-            if (isNaN(b)) return null;
-        }
-        
-        return { m, b };
+    if (!handled) return;
+
+    event.preventDefault();
+    this.updatePlayerDataset();
+    this.checkMatch();
+    this.updateDisplays();
+  }
+
+  private adjustSlope(delta: number) {
+    const next = this.state.slope + delta;
+    this.state.slope = Number(Math.min(4, Math.max(-4, next)).toFixed(2));
+  }
+
+  private adjustIntercept(delta: number) {
+    const next = this.state.intercept + delta;
+    this.state.intercept = Number(Math.min(4, Math.max(-4, next)).toFixed(2));
+  }
+
+  private updatePlayerDataset() {
+    if (!this.chart) return;
+    const playerDataset = this.chart.data.datasets[1];
+    playerDataset.data = this.generateLinePoints(this.state.slope, this.state.intercept);
+    this.chart.update();
+  }
+
+  private checkMatch() {
+    const slopeDiff = Math.abs(this.state.slope - this.targetSlope);
+    const interceptDiff = Math.abs(this.state.intercept - this.targetIntercept);
+    const threshold = this.options.victoryThreshold ?? 0.1;
+
+    if (slopeDiff <= threshold && interceptDiff <= threshold) {
+      this.state.matched = true;
+      this.targetLabel.textContent = `Matched ${this.displayEquation}!`;
+      this.targetLabel.style.color = "#4cff4c";
+      this.options.onMatch?.();
+    }
+  }
+
+  private updateDisplays() {
+    if (this.state.matched) return;
+    this.targetLabel.textContent = `Match ${this.displayEquation}`;
+    this.targetLabel.style.color = "#ffd700";
+  }
+
+  private formatEquation(slope: number, intercept: number): string {
+    if (Math.abs(slope) < 0.01) {
+      return `y = ${intercept.toFixed(2)}`;
     }
 
-    setEquation(equation: string): void {
-        const parsed = this.parseLinearEquation(equation);
-        if (!parsed) {
-            // invalid equation, don't change state but log
-            // Optionally, could show a validation UI; we avoid touching other files
-            // Keep previous equation if parse fails
-            return;
-        }
-        this.m = parsed.m;
-        this.b = parsed.b;
-        this.generatePoints();
-        this.updateChart();
+    let result = "y = ";
+    if (slope === 1) {
+      result += "x";
+    } else if (slope === -1) {
+      result += "-x";
+    } else {
+      result += `${slope.toFixed(2)}x`;
     }
 
-    private generatePoints(): void {
-        const pts: Point[] = [];
-        for (let x = -10; x <= 10.0001; x += 0.5) {
-            const y = this.m * x + this.b;
-            pts.push({ x: Number(x.toFixed(4)), y: Number(y.toFixed(4)) });
-        }
-        this.points = pts;
+    if (Math.abs(intercept) >= 0.01) {
+      result += ` ${intercept > 0 ? "+" : "-"} ${Math.abs(intercept).toFixed(2)}`;
     }
 
-    private updateChart(): void {
-        if (!this.chart) return;
-        
-        // Find and update the equation dataset
-        const eq = this.chart.data.datasets!.find(d => (d.label === 'Equation'));
-        if (eq) {
-            // Show the line for 'create' and 'interpreting' modes
-            eq.data = (this.mode === 'create' || this.mode === 'interpreting') ? this.points : [];
-        }
+    return result;
+  }
 
-        // Find or create clicked points dataset
-        let clickedPointsDataset = this.chart.data.datasets!.find(d => d.label === 'ClickedPoints');
-        if (!clickedPointsDataset && this.mode !== 'create') {
-            clickedPointsDataset = {
-                label: 'ClickedPoints',
-                data: [],
-                showLine: this.mode === 'plotting' && this.clickedPoints.length === 2, // Show line in plotting mode when 2 points exist
-                borderColor: 'rgb(255, 99, 132)',
-                backgroundColor: 'rgba(255, 99, 132, 0.5)',
-                pointRadius: 6,
-                order: 2
-            };
-            this.chart.data.datasets!.push(clickedPointsDataset);
-        }
-        
-        if (clickedPointsDataset) {
-            if (this.mode === 'plotting' && this.clickedPoints.length === 1 && this.cursorPoint) {
-                // show the line from the first clicked point to the cursor-follow point
-                clickedPointsDataset.data = [...this.clickedPoints, this.cursorPoint] as any;
-                (clickedPointsDataset as any).showLine = true;
-            } else {
-                clickedPointsDataset.data = this.clickedPoints as any;
-                (clickedPointsDataset as any).showLine = this.mode === 'plotting' && this.clickedPoints.length === 2;
-            }
-        }
+  private randomSlope(): number {
+    const options = [-2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2];
+    return options[Math.floor(Math.random() * options.length)];
+  }
 
-        this.chart.update();
+  private randomIntercept(): number {
+    const options = [-4, -3, -2, -1, 0, 1, 2, 3, 4];
+    return options[Math.floor(Math.random() * options.length)];
+  }
+
+  public setTarget(slope: number, intercept: number, equation?: string): void {
+    this.targetSlope = slope;
+    this.targetIntercept = intercept;
+    this.options.equation = equation;
+    this.state.matched = false;
+    this.targetPoints = this.generateLinePoints(this.targetSlope, this.targetIntercept);
+
+    this.displayEquation = equation ?? this.formatEquation(this.targetSlope, this.targetIntercept);
+
+    if (this.chart) {
+      this.chart.data.datasets[0].data = this.targetPoints;
     }
 
-    submitInterpretation(slope: number, intercept: number): void {
-        if (this.mode !== 'interpreting') return;
+    this.updatePlayerDataset();
+    this.updateDisplays();
+  }
 
-        const slopeMatches = Math.abs(slope - this.m) < 0.1;
-        const interceptMatches = Math.abs(intercept - this.b) < 0.1;
+  private parseEquation(equation: string): { slope: number; intercept: number } | null {
+    const cleaned = equation.replace(/\s+/g, "").toLowerCase();
+    if (!cleaned.startsWith("y=")) return null;
 
-        // Create feedback element
-        const feedback = document.createElement('div');
-        feedback.style.marginTop = '10px';
-        feedback.style.padding = '10px';
-        feedback.style.borderRadius = '5px';
-        
-        if (slopeMatches && interceptMatches) {
-            feedback.style.backgroundColor = '#dff0d8';
-            feedback.style.color = '#3c763d';
-            feedback.textContent = 'Correct! The equation is y = ' + this.m + 'x + ' + this.b;
-        } else {
-            feedback.style.backgroundColor = '#f2dede';
-            feedback.style.color = '#a94442';
-            feedback.textContent = 'Try again! That\'s not the correct equation.';
-        }
-
-        // Remove any existing feedback
-        const existingFeedback = this.container.querySelector('.feedback');
-        if (existingFeedback) {
-            existingFeedback.remove();
-        }
-
-        feedback.className = 'feedback';
-        this.container.appendChild(feedback);
+    const expression = cleaned.slice(2);
+    if (!expression.includes("x")) {
+      const intercept = Number.parseFloat(expression);
+      return Number.isFinite(intercept) ? { slope: 0, intercept } : null;
     }
 
-    private checkPlottedPoints(): void {
-        if (this.clickedPoints.length !== 2) return;
+    const xIndex = expression.indexOf("x");
+    const slopePart = expression.slice(0, xIndex);
+    const remainder = expression.slice(xIndex + 1);
 
-        // Calculate slope from clicked points
-        const p1 = this.clickedPoints[0];
-        const p2 = this.clickedPoints[1];
-        const calculatedSlope = (p2.y - p1.y) / (p2.x - p1.x);
-        
-        // Calculate y-intercept using point-slope form
-        const calculatedIntercept = p1.y - calculatedSlope * p1.x;
-
-        // Check if the calculated values match the target equation
-        const slopeMatches = Math.abs(calculatedSlope - this.m) < 0.1;
-        const interceptMatches = Math.abs(calculatedIntercept - this.b) < 0.1;
-
-        // Create feedback element
-        const feedback = document.createElement('div');
-        feedback.style.marginTop = '10px';
-        feedback.style.padding = '10px';
-        feedback.style.borderRadius = '5px';
-        
-        if (slopeMatches && interceptMatches) {
-            feedback.style.backgroundColor = '#dff0d8';
-            feedback.style.color = '#3c763d';
-            feedback.textContent = 'Correct! Your points match the equation y = ' + this.m + 'x + ' + this.b;
-        } else {
-            feedback.style.backgroundColor = '#f2dede';
-            feedback.style.color = '#a94442';
-            feedback.textContent = 'Try again! Your points don\'t match the equation.';
-        }
-
-        // Remove any existing feedback
-        const existingFeedback = this.container.querySelector('.feedback');
-        if (existingFeedback) {
-            existingFeedback.remove();
-        }
-
-        feedback.className = 'feedback';
-        this.container.appendChild(feedback);
-
-        // Reset clicked points after feedback
-        setTimeout(() => {
-            this.clickedPoints = [];
-            this.updateChart();
-        }, 2000);
+    let slope: number;
+    if (slopePart === "" || slopePart === "+") {
+      slope = 1;
+    } else if (slopePart === "-") {
+      slope = -1;
+    } else {
+      slope = Number.parseFloat(slopePart);
     }
 
-    destroy(): void {
-        if (this.chart) {
-            this.chart.destroy();
-            this.chart = null;
-        }
-        // Remove children added to container
-        while (this.container.firstChild) this.container.removeChild(this.container.firstChild);
+    let intercept = 0;
+    if (remainder.startsWith("+")) {
+      intercept = Number.parseFloat(remainder.slice(1));
+    } else if (remainder.startsWith("-")) {
+      intercept = -Number.parseFloat(remainder.slice(1));
     }
+
+    if (!Number.isFinite(slope) || !Number.isFinite(intercept)) {
+      return null;
+    }
+
+    return { slope, intercept };
+  }
+
+  private isOriginTick(ctx: ScriptableScaleContext): boolean {
+    const tickValue = (ctx.tick as { value?: number } | undefined)?.value;
+    return typeof tickValue === "number" && Math.abs(tickValue) < 1e-6;
+  }
 }

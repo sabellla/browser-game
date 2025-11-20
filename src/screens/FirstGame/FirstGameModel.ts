@@ -17,12 +17,14 @@ export class FirstGameModel {
 	public playerX: number = 100;
   	public playerY: number = 400;
   	public playerName: string = "Player";
-	public enemyX: number = 600;
+	public enemyX: number = 750;
 	public enemyY: number = 350;
 	public playerShipColor: string = "brown"; //default ship color
-	public gameState: 'intro' | 'playing' | 'gameOver' = 'intro';
+	public gameState: 'intro' | 'transitioning' | 'playing' | 'gameOver' = 'intro';
 	public playerHealth: number = 100;
 	public enemyHealth: number = 100;  //placeholder starting health values
+  private battlePlayerX: number | null = null;
+  private battleEnemyX: number | null = null;
 
 	constructor() {
 		this.correctAnswer = '10'; // placeholder 
@@ -55,14 +57,32 @@ export class FirstGameModel {
 
 	public movePlayerForward(distance: number) {
 		this.playerX += distance;
-	}
+	} 
 
 	public moveEnemyForward(distance: number) {
-		this.enemyX += distance;
+		this.enemyX -= distance;
 	}
 
 	public checkIntroComplete(): boolean {
-		return this.playerX >= 300;  	//placeholder value to end intro
+		return this.playerX >= 300; 	//placeholder value to end intro
+	}
+
+	public storeBattlePositions(): void {
+		this.battlePlayerX = this.playerX;
+		this.battleEnemyX = this.enemyX;
+	}
+
+	public alignShipsForBattle(): void {
+		if (this.battlePlayerX !== null) {
+			this.playerX = this.battlePlayerX;
+		}
+		if (this.battleEnemyX !== null) {
+			this.enemyX = this.battleEnemyX;
+		}
+	}
+
+	public setGameState(state: 'intro' | 'transitioning' | 'playing' | 'gameOver'): void {
+		this.gameState = state;
 	}
 
 	public damagePlayer() {
