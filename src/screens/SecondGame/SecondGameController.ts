@@ -2,14 +2,14 @@
 import { SecondGameView } from "./SecondGameView";
 import { REGIONS, type Region } from "./regions";
 import { createClimbingScreen } from "./climbing";
-import { SecondGameModel } from "./SecondGameModel";
-
-// quiz imports (existing)
-import { PUZZLES } from "./quiz/puzzles";
-import { createQuizOverlay } from "./quiz/overlay";
+import { generateSimplePuzzle } from "./quiz/puzzles";
+import { createQuizOverlay, type OverlayHandles } from "./quiz/overlay";
 
 export class SecondGameController {
-  private model = new SecondGameModel();
+  private progressRoot: HTMLDivElement | null = null;
+  private totalMountains = REGIONS.length;
+  private currentIndex = 1;
+
   private view: SecondGameView;
   private raf: number | null = null;
   private stage: "map" | "card" | "climbing" = "map";
@@ -64,55 +64,32 @@ export class SecondGameController {
     return div;
   }
 
-  // reroll on 'R', quick key to enter climbing from card = 'b'
-  private onKeyDown = (e: KeyboardEvent) => {
-    const k = e.key.toLowerCase();
-    if (k === "r") {
-      this.overlay.unmount();
-      this.climbing.unmount();
-      this.removeUi();
-      this.model.stage = "map";
-      this.run(true); // pick a fresh random region
-    }
-    if (k === "b" && this.stage === "card") {
-      this.goClimbing();
-    }
-  };
+  private updateProgressBar() {
+    const root = this.ensureProgressRoot();
+    root.textContent = `Mountain ${this.currentIndex} / ${this.totalMountains}`;
+  }
 
   // -------------------------------------------------------
   private run(reroll = false, nextRegionId?: string) {
     if (nextRegionId) {
-      const dest = this.REGION_BY_ID[nextRegionId];
-      if (dest) this.model.currentRegion = dest;
+      this.currentRegion = this.REGION_BY_ID[nextRegionId];
+      // ❌ DO NOT increment here anymore
     } else if (reroll || !this.currentRegion) {
-      this.model.currentRegion =
-        REGIONS[Math.floor(Math.random() * REGIONS.length)];
+      this.currentRegion = REGIONS[Math.floor(Math.random() * REGIONS.length)];
+      this.currentIndex = 1;
     }
 
-    if (!this.model.currentRegion) return;
+    this.updateProgressBar();
 
     const { w: iw, h: ih } = this.view.imageSize;
     const cw = this.canvas.width;
     const ch = this.canvas.height;
 
-    // fit-whole-map start (scale so full image fits canvas)
-    const fitScale = Math.min(cw / iw, ch / ih); // canvas px per image px
-    const start = {
-      cx: iw / 2,
-      cy: ih / 2,
-      scale: fitScale,
-    };
-
-    // target center in image pixels
-    const targetPx = {
-      x: (this.model.currentRegion.centerPct.x / 100) * iw,
-      y: (this.model.currentRegion.centerPct.y / 100) * ih,
-    };
-
+    const start = { cx: iw / 2, cy: ih / 2, scale: Math.min(cw / iw, ch / ih) };
     const target = {
-      cx: targetPx.x,
-      cy: targetPx.y,
-      scale: fitScale * this.model.currentRegion.zoom,
+      cx: (this.currentRegion.centerPct.x / 100) * iw,
+      cy: (this.currentRegion.centerPct.y / 100) * ih,
+      scale: start.scale * this.currentRegion.zoom
     };
 
     const D = 1200;
@@ -175,19 +152,43 @@ export class SecondGameController {
     // mount climbing screen ONCE
     this.climbing.mount({ canvas: this.canvas, region: this.currentRegion });
     this.climbing.setOnBack(() => this.backToCard());
+  
+    // first puzzle
+    const puzzle = generateSimplePuzzle(this.currentRegion.id);
 
-    // If there is a puzzle for this region, mount it now
-    const rid = this.currentRegion.id;
-    const puzzle = PUZZLES[rid];
-    if (puzzle) {
-      this.overlay.mount(puzzle, (nextRegionId: string) => {
-        this.overlay.unmount();
-        this.climbing.unmount();
-        this.removeUi();
-        this.model.stage = "map";
-        this.run(false, nextRegionId);
-      });
-    }
+    const handlePuzzle = () => {
+      this.currentIndex++;
+    
+      if (this.currentIndex > this.totalMountains) {
+        this.finishAndReturnHome();
+        return;
+      }
+    
+      const nextPuzzle = generateSimplePuzzle(this.currentRegion!.id);
+      this.overlay.mount(nextPuzzle, handlePuzzle, this.climbing);
+      this.updateProgressBar();
+    };
+    
+  
+    this.overlay.mount(
+      puzzle,
+      (nextId) => {
+        // ----- ✔ Increment progress -----
+        this.currentIndex++;
+  
+        // ----- ✔ End after 8 -----
+        if (this.currentIndex > this.totalMountains) {
+          this.finishAndReturnHome();
+          return;
+        }
+  
+        // ----- ✔ Load next puzzle (no map changes) -----
+        const nextPuzzle = generateSimplePuzzle(this.currentRegion!.id);
+        this.overlay.mount(puzzle, handlePuzzle, this.climbing);
+        this.updateProgressBar();
+      },
+      this.climbing
+    );
   }
   
 
@@ -196,7 +197,8 @@ export class SecondGameController {
 
     this.overlay.unmount();
     this.climbing.unmount();
-    this.model.stage = "card";
+    this.stage = "card";
+
     this.view.drawMountainCard(this.currentRegion);
     this.renderCardExtras();
   }
