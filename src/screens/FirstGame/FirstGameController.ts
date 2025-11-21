@@ -211,59 +211,105 @@ export class FirstGameController {
 
   // Show instructions popup after intro animation
   private showInstructionsPopup(): void {
-    if (document.getElementById('firstgame-instructions-popup')) return;
-    const overlay = document.createElement('div');
-    overlay.id = 'firstgame-instructions-popup';
-    Object.assign(overlay.style, {
-      position: 'fixed',
-      top: '0',
-      left: '0',
-      width: '100vw',
-      height: '100vh',
-      background: 'rgba(0,0,0,0.7)',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      zIndex: '99999',
+    // Only allow one overlay at a time
+    if ((this as any)._instructionsOverlay) return;
+    const stage = this.view.getStage();
+    const layer = new (window as any).Konva.Layer();
+    // Dim background
+    const bg = new (window as any).Konva.Rect({
+      x: 0, y: 0, width: stage.width(), height: stage.height(),
+      fill: 'rgba(0,0,0,0.7)',
+      listening: true
     });
-    const box = document.createElement('div');
-    Object.assign(box.style, {
-      background: '#222',
-      color: '#ffd700',
-      padding: '36px 32px',
-      borderRadius: '18px',
-      boxShadow: '0 8px 32px rgba(0,0,0,0.7)',
-      textAlign: 'center',
-      maxWidth: '90vw',
-      fontFamily: 'Pirata One, Arial, sans-serif',
-      fontSize: '1.5rem',
+    // Main box
+    const boxW = 480, boxH = 240;
+    const box = new (window as any).Konva.Rect({
+      x: (stage.width() - boxW) / 2,
+      y: (stage.height() - boxH) / 2,
+      width: boxW,
+      height: boxH,
+      fill: '#222',
+      cornerRadius: 18,
+      shadowColor: '#000',
+      shadowBlur: 24,
+      shadowOffset: { x: 0, y: 8 },
+      opacity: 1,
+      listening: true,
     });
-    box.innerHTML = `<h2 style="margin-bottom:18px; color:#ffd700;">Battle Instructions</h2>
-      <p style="margin-bottom:24px; color:#fff;">To defeat the enemy, please match the line and shoot!</p>`;
-    const btn = document.createElement('button');
-    btn.textContent = 'Continue';
-    Object.assign(btn.style, {
-      fontSize: '1.2rem',
-      padding: '12px 32px',
-      borderRadius: '8px',
-      background: '#ffd700',
-      color: '#222',
-      border: 'none',
-      cursor: 'pointer',
-      fontWeight: 'bold',
-      marginTop: '12px',
-      boxShadow: '0 2px 8px rgba(0,0,0,0.2)',
-      transition: 'background 0.2s',
+    // Title
+    const title = new (window as any).Konva.Text({
+      x: (stage.width() - boxW) / 2,
+      y: (stage.height() - boxH) / 2 + 32,
+      width: boxW,
+      text: 'Battle Instructions',
+      fontSize: 32,
+      fontFamily: 'Pirata One, Arial',
+      fill: '#ffd700',
+      align: 'center',
+      listening: false,
     });
-    btn.onmouseenter = () => (btn.style.background = '#ffe066');
-    btn.onmouseleave = () => (btn.style.background = '#ffd700');
-    btn.onclick = () => {
-      overlay.remove();
+    // Instructions
+    const instr = new (window as any).Konva.Text({
+      x: (stage.width() - boxW) / 2 + 24,
+      y: (stage.height() - boxH) / 2 + 80,
+      width: boxW - 48,
+      text: 'To defeat the enemy, please match the line and shoot!',
+      fontSize: 20,
+      fontFamily: 'Arial',
+      fill: '#fff',
+      align: 'center',
+      listening: false,
+    });
+    // Button
+    const btnW = 180, btnH = 48;
+    const btn = new (window as any).Konva.Rect({
+      x: (stage.width() - btnW) / 2,
+      y: (stage.height() - boxH) / 2 + boxH - btnH,
+      width: btnW,
+      height: btnH,
+      fill: '#ffd700',
+      cornerRadius: 10,
+      shadowColor: '#000',
+      shadowBlur: 8,
+      shadowOffset: { x: 0, y: 2 },
+      opacity: 1,
+      listening: true,
+    });
+    const btnText = new (window as any).Konva.Text({
+  x: (stage.width() - btnW) / 2,
+  y: (stage.height() - boxH) / 2 + boxH - btnH - 5,
+      width: btnW,
+      height: btnH,
+      text: 'Continue',
+      fontSize: 22,
+      fontFamily: 'Pirata One, Arial',
+      fill: '#222',
+      align: 'center',
+      verticalAlign: 'middle',
+      listening: false,
+    });
+    // Button interactivity
+    btn.on('mouseenter', () => { btn.fill('#ffe066'); layer.draw(); });
+    btn.on('mouseleave', () => { btn.fill('#ffd700'); layer.draw(); });
+    btn.on('click tap', () => {
+      stage.container().style.cursor = '';
+      layer.destroy();
+      (this as any)._instructionsOverlay = null;
       this.beginBattleTransition();
-    };
-    box.appendChild(btn);
-    overlay.appendChild(box);
-    document.body.appendChild(overlay);
+    });
+    // Cursor change
+    btn.on('mouseover', () => { stage.container().style.cursor = 'pointer'; });
+    btn.on('mouseout', () => { stage.container().style.cursor = ''; });
+    // Add to layer
+    layer.add(bg);
+    layer.add(box);
+    layer.add(title);
+    layer.add(instr);
+    layer.add(btn);
+    layer.add(btnText);
+    stage.add(layer);
+    layer.moveToTop();
+    (this as any)._instructionsOverlay = layer;
   }
 
   private handleTransitioning(): void {
