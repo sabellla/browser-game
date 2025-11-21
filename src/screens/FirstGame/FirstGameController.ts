@@ -32,6 +32,8 @@ export class FirstGameController {
   private transitionManager: KonvaTransitionManager;
   private battleScreen: BattleScreen | null = null;
   private isTransitioning = false;
+  // Timer id used to delay queuing the battle transition when intro finishes
+  private pendingIntroTimer: number | null = null;
   private battleAudio?: HTMLAudioElement;
 
   /**
@@ -86,10 +88,24 @@ export class FirstGameController {
     this.hudController.update();
 
     // Set up transition manager to run wave curtain effects safely under the HUD bar
-    this.transitionManager = new KonvaTransitionManager(this.view.getStage(), 70);
+    this.transitionManager = new KonvaTransitionManager(
+      this.view.getStage(),
+      70
+    );
 
     // Set up event listeners
     this.setupEventListeners();
+    // Listen for graph updates (WASD / slope changes) so we can rotate the Konva cannon
+    window.addEventListener("graph:update", (ev: Event) => {
+      try {
+        const detail = (ev as CustomEvent).detail as {
+          slope: number;
+          intercept: number;
+          xShift: number;
+        };
+        (this.view as any).updateCannonRotation?.(detail.slope, detail.xShift);
+      } catch {}
+    });
   }
 
   /**
@@ -148,16 +164,48 @@ export class FirstGameController {
    * Both ships sail in from opposite sides
    */
   private handleIntro(): void {
-    // Move player ship from left
-    this.model.movePlayerForward(2);
+    // We'll move ships explicitly toward each other and clamp them when
+    // they reach the intended meeting positions to avoid overshooting.
+    const playerSpeed = -2; // move leftwards
+    const enemySpeed = 1.5; // move rightwards
 
-    // Move enemy ship from right
-    this.model.moveEnemyForward(1.5);
+    const nextPlayerX = this.model.playerX + playerSpeed;
+    const nextEnemyX = this.model.enemyX + enemySpeed;
 
-    // Check if intro is complete
-    if (this.model.checkIntroComplete() && !this.isTransitioning) {
-      console.log("⚔️ Intro complete! Battle begins!");
-      this.beginBattleTransition();
+    // Meeting coordinates (where they should stop and start the transition)
+    const meetingPlayerX = 520;
+    const meetingEnemyX = 140;
+
+    // If the next positions would cross or reach the meeting area, clamp them
+    if (nextPlayerX <= meetingPlayerX || nextEnemyX >= meetingEnemyX || nextPlayerX <= nextEnemyX) {
+      // Lock ships into battle positions
+      this.model.playerX = meetingPlayerX;
+      this.model.enemyX = meetingEnemyX;
+      this.model.storeBattlePositions();
+      // Make sure the view updates immediately
+      try {
+        this.view.updateBoats();
+      } catch {}
+
+      // Schedule the transition timer if not already scheduled
+      if (this.pendingIntroTimer === null && !this.isTransitioning) {
+        this.pendingIntroTimer = window.setTimeout(() => {
+          this.pendingIntroTimer = null;
+          if (!this.isTransitioning) {
+            console.log("⚔️ Intro complete! Battle begins!");
+            this.beginBattleTransition();
+          }
+        }, 2000);
+      }
+    } else {
+      // Normal per-frame motion toward each other
+      this.model.playerX = nextPlayerX;
+      this.model.enemyX = nextEnemyX;
+      // If a timer was scheduled previously but they moved apart again, clear it
+      if (this.pendingIntroTimer !== null) {
+        clearTimeout(this.pendingIntroTimer);
+        this.pendingIntroTimer = null;
+      }
     }
   }
 
@@ -291,11 +339,18 @@ export class FirstGameController {
       this.hudController.update();
 
       // Visual feedback
-      this.view.showHitEffect(
-        this.model.enemyX + 60,
-        this.model.enemyY + 60,
-        true
-      );
+      try {
+        const enemyPos = (this.view as any).getEnemyStagePosition?.();
+        if (enemyPos) this.view.showHitEffect(enemyPos.x, enemyPos.y, true);
+        else
+          this.view.showHitEffect(
+            this.model.enemyX + 180,
+            this.model.enemyY + 60,
+            true
+          );
+      } catch {
+        this.view.showHitEffect(this.model.enemyX + 180, this.model.enemyY + 60, true);
+      }
 
       if (this.model.enemyHealth === 0) {
         console.log("🎉 Enemy defeated!");
@@ -308,11 +363,13 @@ export class FirstGameController {
       this.hudController.update();
 
       // Visual feedback
-      this.view.showHitEffect(
-        this.model.playerX + 50,
-        this.model.playerY + 50,
-        false
-      );
+      try {
+        const playerPos = (this.view as any).getPlayerStagePosition?.();
+        if (playerPos) this.view.showHitEffect(playerPos.x, playerPos.y, false);
+        else this.view.showHitEffect(this.model.playerX + 50, this.model.playerY + 50, false);
+      } catch {
+        this.view.showHitEffect(this.model.playerX + 50, this.model.playerY + 50, false);
+      }
 
       if (this.model.playerHealth === 0) {
         console.log("💀 You were defeated!");
@@ -329,8 +386,9 @@ export class FirstGameController {
    * Check if click position is on the enemy ship
    */
   private isClickOnEnemy(pos: { x: number; y: number }): boolean {
+    // account for view's right-shift when rendering enemy (+120)
     const enemyBounds = {
-      x: this.model.enemyX,
+      x: this.model.enemyX + 120,
       y: this.model.enemyY,
       width: 120,
       height: 120,
@@ -348,8 +406,9 @@ export class FirstGameController {
    * Check if click position is on the player ship
    */
   private isClickOnPlayer(pos: { x: number; y: number }): boolean {
+    // account for view's right-shift of player ship (+60)
     const playerBounds = {
-      x: this.model.playerX,
+      x: this.model.playerX + 60,
       y: this.model.playerY,
       width: 100,
       height: 100,
@@ -383,6 +442,10 @@ export class FirstGameController {
     const feedbackState = (this.model as any).getFeedbackState?.();
     if (feedbackState) {
       (this.view as any).showFeedback?.(feedbackState);
+    }
+    // Trigger battle responses: incorrect submissions cause enemy to fire.
+    if (feedbackState === "incorrect") {
+      this.battleScreen?.enemyFire?.();
     }
   }
   /**
@@ -470,6 +533,15 @@ export class FirstGameController {
 
     this.battleScreen?.destroy();
     this.battleScreen = null;
+    // hide deck overlay if present
+    try {
+      (this.view as any).hideDeckView?.();
+    } catch {}
+    // Clear any pending intro timer to avoid starting transition after destroy
+    if (this.pendingIntroTimer !== null) {
+      clearTimeout(this.pendingIntroTimer);
+      this.pendingIntroTimer = null;
+    }
     if (this.battleAudio) {
       this.battleAudio.pause();
       this.battleAudio = undefined;
@@ -498,7 +570,39 @@ export class FirstGameController {
         "waveCurtain",
         async () => {
           if (!this.battleScreen) {
-            this.battleScreen = new BattleScreen(container);
+            this.battleScreen = new BattleScreen(container, {
+              onPlayerFire: () => {
+                // Animate Konva cannon from player's deck to enemy, then apply damage
+                try {
+                  const enemyPos = (this.view as any).getEnemyStagePosition?.();
+                  const tx = enemyPos ? enemyPos.x : this.model.enemyX + 180;
+                  const ty = enemyPos ? enemyPos.y : this.model.enemyY + 60;
+                  (this.view as any)
+                    .animateKonvaCannon?.("player", tx, ty)
+                    .then(() => this.handlePlayerShot())
+                    .catch(() => this.handlePlayerShot());
+                } catch {
+                  this.handlePlayerShot();
+                }
+              },
+              onEnemyFire: () => {
+                try {
+                  const playerPos = (this.view as any).getPlayerStagePosition?.();
+                  const tx = playerPos ? playerPos.x : this.model.playerX + 110;
+                  const ty = playerPos ? playerPos.y : this.model.playerY + 50;
+                  (this.view as any)
+                    .animateKonvaCannon?.("enemy", tx, ty)
+                    .then(() => this.handleEnemyShot())
+                    .catch(() => this.handleEnemyShot());
+                } catch {
+                  this.handleEnemyShot();
+                }
+              },
+            });
+            // Request the view to show the Konva deck overlay
+            try {
+              (this.view as any).showDeckView?.();
+            } catch {}
           }
           this.battleScreen.show();
         },
@@ -506,6 +610,27 @@ export class FirstGameController {
       )
       .then(() => {
         this.model.alignShipsForBattle();
+        // Position ships so the enemy appears ahead when we switch to deck view
+        // (place enemy slightly left and higher so it shows through the deck window)
+        try {
+          this.model.enemyX = 140;
+          this.model.enemyY = 240;
+          // position player a bit right/bottom so deck foreground lines up
+          this.model.playerX = 520;
+          this.model.playerY = 440;
+        } catch {}
+        // If battleScreen exists, notify it of enemy target coordinates (so cannon aims correctly)
+        try {
+          const enemyPos = (this.view as any).getEnemyStagePosition?.();
+          if (enemyPos) {
+            this.battleScreen?.setEnemyTarget?.(enemyPos.x, enemyPos.y);
+          } else {
+            this.battleScreen?.setEnemyTarget?.(
+              this.model.enemyX + 180,
+              this.model.enemyY + 60
+            );
+          }
+        } catch {}
         this.model.setGameState("playing");
         this.isTransitioning = false;
         this.hudController.setObjective(
@@ -534,6 +659,54 @@ export class FirstGameController {
       void this.battleAudio.play();
     } catch {
       // Ignore autoplay restrictions silently
+    }
+  }
+
+  /**
+   * Called when the player successfully fires (hit the enemy).
+   * Applies damage, updates HUD and shows hit effect.
+   */
+  private handlePlayerShot(): void {
+    // Remove 1 heart (25%) from enemy
+    this.model.damageEnemy(1);
+    this.hudController.update();
+
+    // Visual feedback on enemy ship
+    try {
+      const enemyPos = (this.view as any).getEnemyStagePosition?.();
+      if (enemyPos) this.view.showHitEffect(enemyPos.x, enemyPos.y, true);
+      else this.view.showHitEffect(this.model.enemyX + 180, this.model.enemyY + 60, true);
+    } catch {
+      this.view.showHitEffect(this.model.enemyX + 180, this.model.enemyY + 60, true);
+    }
+
+    if (this.model.enemyHealth === 0) {
+      console.log("🎉 Enemy defeated!");
+      this.model.setGameState("gameOver");
+    }
+  }
+
+  /**
+   * Called when the enemy fires at the player.
+   * Applies damage to player, updates HUD and shows hit effect.
+   */
+  private handleEnemyShot(): void {
+    // Remove 1 heart (25%) from player
+    this.model.damagePlayer(1);
+    this.hudController.update();
+
+    // Visual feedback on player ship
+    try {
+      const playerPos = (this.view as any).getPlayerStagePosition?.();
+      if (playerPos) this.view.showHitEffect(playerPos.x, playerPos.y, false);
+      else this.view.showHitEffect(this.model.playerX + 110, this.model.playerY + 50, false);
+    } catch {
+      this.view.showHitEffect(this.model.playerX + 110, this.model.playerY + 50, false);
+    }
+
+    if (this.model.playerHealth === 0) {
+      console.log("💀 You were defeated!");
+      this.model.setGameState("gameOver");
     }
   }
 }
