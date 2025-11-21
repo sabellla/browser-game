@@ -71,5 +71,16 @@ export class OverworldModel {
         };
     }
 
+    //sabella adding code to implement main game in overworld
+    private islands = [
+        { id: 'island1', x: 500, y: 200 },
+        { id: 'island2', x: 100, y: 400, },
+        { id: 'island3', x: 280, y: 120, },
+        { id: 'island4', x: 450, y: 430, },
+        { id: 'island5', x: 400, y: 300, },
+    ];
+    public getIslandById(id: string) {
+        return this.islands.find(i => i.id === id);
+    }
 
 }

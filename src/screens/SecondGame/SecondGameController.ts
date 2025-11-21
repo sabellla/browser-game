@@ -2,12 +2,14 @@
 import { SecondGameView } from "./SecondGameView";
 import { REGIONS, type Region } from "./regions";
 import { createClimbingScreen } from "./climbing";
+import { SecondGameModel } from "./SecondGameModel";
 
 // quiz imports (existing)
 import { PUZZLES } from "./quiz/puzzles";
 import { createQuizOverlay } from "./quiz/overlay";
 
 export class SecondGameController {
+  private model = new SecondGameModel();
   private view: SecondGameView;
   private raf: number | null = null;
   private stage: "map" | "card" | "climbing" = "map";
@@ -55,7 +57,7 @@ export class SecondGameController {
       this.overlay.unmount();
       this.climbing.unmount();
       this.removeUi();
-      this.stage = "map";
+      this.model.stage = "map";
       this.run(true); // pick a fresh random region
     }
     if (k === "b" && this.stage === "card") {
@@ -71,13 +73,13 @@ export class SecondGameController {
     // pick region
     if (nextRegionId) {
       const dest = this.REGION_BY_ID[nextRegionId];
-      if (dest) this.currentRegion = dest;
+      if (dest) this.model.currentRegion = dest;
     } else if (reroll || !this.currentRegion) {
-      this.currentRegion =
+      this.model.currentRegion =
         REGIONS[Math.floor(Math.random() * REGIONS.length)];
     }
 
-    if (!this.currentRegion) return;
+    if (!this.model.currentRegion) return;
 
     // compute animation endpoints
     const { w: iw, h: ih } = this.view.imageSize;
@@ -94,14 +96,14 @@ export class SecondGameController {
 
     // target center in image pixels
     const targetPx = {
-      x: (this.currentRegion.centerPct.x / 100) * iw,
-      y: (this.currentRegion.centerPct.y / 100) * ih,
+      x: (this.model.currentRegion.centerPct.x / 100) * iw,
+      y: (this.model.currentRegion.centerPct.y / 100) * ih,
     };
 
     const target = {
       cx: targetPx.x,
       cy: targetPx.y,
-      scale: fitScale * this.currentRegion.zoom,
+      scale: fitScale * this.model.currentRegion.zoom,
     };
 
     // animate 1.2s with ease-in-out
@@ -164,7 +166,7 @@ export class SecondGameController {
         this.overlay.unmount();
         this.climbing.unmount();
         this.removeUi();
-        this.stage = "map";
+        this.model.stage = "map";
         this.run(false, nextRegionId);
       });
     }
@@ -174,7 +176,7 @@ export class SecondGameController {
     if (!this.currentRegion) return;
     this.overlay.unmount();
     this.climbing.unmount();
-    this.stage = "card";
+    this.model.stage = "card";
     this.view.drawMountainCard(this.currentRegion);
     this.renderCardExtras();
   }
