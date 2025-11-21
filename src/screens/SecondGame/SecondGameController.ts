@@ -1,7 +1,7 @@
+// SecondGameController.ts
 import { SecondGameView } from "./SecondGameView";
 import { REGIONS, type Region } from "./regions";
 import { createClimbingScreen } from "./climbing";
-
 import { generateSimplePuzzle } from "./quiz/puzzles";
 import { createQuizOverlay, type OverlayHandles } from "./quiz/overlay";
 
@@ -15,43 +15,23 @@ export class SecondGameController {
   private t0 = 0;
 
   private overlay!: OverlayHandles;
+  private climbing = createClimbingScreen();
 
   private REGION_BY_ID: Record<string, Region> = Object.fromEntries(
-    REGIONS.map((r) => [r.id, r])
+    REGIONS.map(r => [r.id, r])
   );
 
   private uiRoot: HTMLDivElement | null = null;
-  private climbing = createClimbingScreen();
 
   constructor(private canvas: HTMLCanvasElement) {
     this.view = new SecondGameView(canvas);
 
-    // IMPORTANT — overlay must be created here
     this.overlay = createQuizOverlay(this.canvas.parentElement!);
   }
 
   start() {
     this.view.loadMap("/island.png", () => this.run());
-    window.addEventListener("keydown", this.onKeyDown);
   }
-
-  dispose() {
-    if (this.raf) cancelAnimationFrame(this.raf);
-    this.overlay.unmount();
-    this.climbing.unmount();
-    this.removeUi();
-    this.view.clear();
-  }
-
-  private onKeyDown = (e: KeyboardEvent) => {
-    if (e.key.toLowerCase() === "r") {
-      this.overlay.unmount();
-      this.climbing.unmount();
-      this.removeUi();
-      this.stage = "map";
-      this.run(true);
-    }
-  };
 
   private run(reroll = false, nextRegionId?: string) {
     if (nextRegionId) {
@@ -59,23 +39,28 @@ export class SecondGameController {
     } else if (reroll || !this.currentRegion) {
       this.currentRegion = REGIONS[Math.floor(Math.random() * REGIONS.length)];
     }
-    if (!this.currentRegion) return;
 
     const { w: iw, h: ih } = this.view.imageSize;
-    const cw = this.canvas.width, ch = this.canvas.height;
-    const fitScale = Math.min(cw / iw, ch / ih);
+    const cw = this.canvas.width;
+    const ch = this.canvas.height;
 
+    const fitScale = Math.min(cw / iw, ch / ih);
     const start = { cx: iw / 2, cy: ih / 2, scale: fitScale };
+
+    const destCenter = {
+      x: (this.currentRegion.centerPct.x / 100) * iw,
+      y: (this.currentRegion.centerPct.y / 100) * ih,
+    };
+
     const target = {
-      cx: (this.currentRegion.centerPct.x / 100) * iw,
-      cy: (this.currentRegion.centerPct.y / 100) * ih,
+      cx: destCenter.x,
+      cy: destCenter.y,
       scale: fitScale * this.currentRegion.zoom,
     };
 
     const D = 1200;
-    const ease = (t: number) => t < 0.5
-      ? 4 * t * t * t
-      : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    const ease = (t: number) =>
+      t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
     this.t0 = performance.now();
 
@@ -116,10 +101,41 @@ export class SecondGameController {
     this.removeUi();
 
     this.climbing.mount({ canvas: this.canvas, region: this.currentRegion });
+    this.climbing.setOnBack(() => this.backToCard());
 
+    // Single puzzle
     const puzzle = generateSimplePuzzle(this.currentRegion.id);
 
-    this.overlay.mount(puzzle, () => {});
+    // Pass climbing for animation
+    this.overlay.mount(puzzle, () => {}, this.climbing);
+  }
+
+  private backToCard() {
+    if (!this.currentRegion) return;
+
+    this.overlay.unmount();
+    this.climbing.unmount();
+    this.stage = "card";
+
+    this.view.drawMountainCard(this.currentRegion);
+    this.renderCardExtras();
+  }
+
+  private ensureUiRoot() {
+    if (this.uiRoot) return this.uiRoot;
+    const root = document.createElement("div");
+    root.style.position = "absolute";
+    root.style.inset = "0";
+    root.style.pointerEvents = "auto";
+    (this.canvas.parentElement || document.body).appendChild(root);
+    this.uiRoot = root;
+    return root;
+  }
+
+  private removeUi() {
+    if (this.uiRoot?.parentElement)
+      this.uiRoot.parentElement.removeChild(this.uiRoot);
+    this.uiRoot = null;
   }
 
   private renderCardExtras() {
@@ -129,30 +145,11 @@ export class SecondGameController {
     const btn = document.createElement("button");
     btn.textContent = "Open Climbing Screen";
     btn.onclick = () => this.goClimbing();
-
     btn.style.padding = "10px 14px";
     btn.style.background = "#6b8df7";
     btn.style.color = "white";
     btn.style.borderRadius = "10px";
 
     root.appendChild(btn);
-  }
-
-  private ensureUiRoot() {
-    if (this.uiRoot) return this.uiRoot;
-    const root = document.createElement("div");
-    root.style.position = "absolute";
-    root.style.zIndex = "9999";   // <—— ADD THIS
-    root.style.inset = "0";
-    this.canvas.parentElement!.appendChild(root);
-    this.uiRoot = root;
-    return root;
-  }
-
-  private removeUi() {
-    if (this.uiRoot?.parentElement) {
-      this.uiRoot.parentElement.removeChild(this.uiRoot);
-    }
-    this.uiRoot = null;
   }
 }
