@@ -86,10 +86,24 @@ export class FirstGameController {
     this.hudController.update();
 
     // Set up transition manager to run wave curtain effects safely under the HUD bar
-    this.transitionManager = new KonvaTransitionManager(this.view.getStage(), 70);
+    this.transitionManager = new KonvaTransitionManager(
+      this.view.getStage(),
+      70
+    );
 
     // Set up event listeners
     this.setupEventListeners();
+    // Listen for graph updates (WASD / slope changes) so we can rotate the Konva cannon
+    window.addEventListener("graph:update", (ev: Event) => {
+      try {
+        const detail = (ev as CustomEvent).detail as {
+          slope: number;
+          intercept: number;
+          xShift: number;
+        };
+        (this.view as any).updateCannonRotation?.(detail.slope, detail.xShift);
+      } catch {}
+    });
   }
 
   /**
@@ -292,7 +306,7 @@ export class FirstGameController {
 
       // Visual feedback
       this.view.showHitEffect(
-        this.model.enemyX + 60,
+        this.model.enemyX + 180,
         this.model.enemyY + 60,
         true
       );
@@ -329,8 +343,9 @@ export class FirstGameController {
    * Check if click position is on the enemy ship
    */
   private isClickOnEnemy(pos: { x: number; y: number }): boolean {
+    // account for view's right-shift when rendering enemy (+120)
     const enemyBounds = {
-      x: this.model.enemyX,
+      x: this.model.enemyX + 120,
       y: this.model.enemyY,
       width: 120,
       height: 120,
@@ -348,8 +363,9 @@ export class FirstGameController {
    * Check if click position is on the player ship
    */
   private isClickOnPlayer(pos: { x: number; y: number }): boolean {
+    // account for view's right-shift of player ship (+60)
     const playerBounds = {
-      x: this.model.playerX,
+      x: this.model.playerX + 60,
       y: this.model.playerY,
       width: 100,
       height: 100,
@@ -383,6 +399,10 @@ export class FirstGameController {
     const feedbackState = (this.model as any).getFeedbackState?.();
     if (feedbackState) {
       (this.view as any).showFeedback?.(feedbackState);
+    }
+    // Trigger battle responses: incorrect submissions cause enemy to fire.
+    if (feedbackState === "incorrect") {
+      this.battleScreen?.enemyFire?.();
     }
   }
   /**
@@ -470,6 +490,10 @@ export class FirstGameController {
 
     this.battleScreen?.destroy();
     this.battleScreen = null;
+    // hide deck overlay if present
+    try {
+      (this.view as any).hideDeckView?.();
+    } catch {}
     if (this.battleAudio) {
       this.battleAudio.pause();
       this.battleAudio = undefined;
@@ -498,7 +522,41 @@ export class FirstGameController {
         "waveCurtain",
         async () => {
           if (!this.battleScreen) {
-            this.battleScreen = new BattleScreen(container);
+            this.battleScreen = new BattleScreen(container, {
+              onPlayerFire: () => {
+                // Animate Konva cannon from player's deck to enemy, then apply damage
+                try {
+                  (this.view as any)
+                    .animateKonvaCannon?.(
+                      "player",
+                      this.model.enemyX + 180,
+                      this.model.enemyY + 60
+                    )
+                    .then(() => this.handlePlayerShot())
+                    .catch(() => this.handlePlayerShot());
+                } catch {
+                  this.handlePlayerShot();
+                }
+              },
+              onEnemyFire: () => {
+                try {
+                  (this.view as any)
+                    .animateKonvaCannon?.(
+                      "enemy",
+                      this.model.playerX + 110,
+                      this.model.playerY + 50
+                    )
+                    .then(() => this.handleEnemyShot())
+                    .catch(() => this.handleEnemyShot());
+                } catch {
+                  this.handleEnemyShot();
+                }
+              },
+            });
+            // Request the view to show the Konva deck overlay
+            try {
+              (this.view as any).showDeckView?.();
+            } catch {}
           }
           this.battleScreen.show();
         },
@@ -506,6 +564,23 @@ export class FirstGameController {
       )
       .then(() => {
         this.model.alignShipsForBattle();
+        // Position ships so the enemy appears ahead when we switch to deck view
+        // (place enemy slightly left and higher so it shows through the deck window)
+        try {
+          this.model.enemyX = 140;
+          this.model.enemyY = 240;
+          // position player a bit right/bottom so deck foreground lines up
+          this.model.playerX = 520;
+          this.model.playerY = 440;
+        } catch {}
+        // If battleScreen exists, notify it of enemy target coordinates (so cannon aims correctly)
+        try {
+          // pass stage coordinates matching where the enemy is actually drawn (view shifts +120)
+          this.battleScreen?.setEnemyTarget?.(
+            this.model.enemyX + 180,
+            this.model.enemyY + 60
+          );
+        } catch {}
         this.model.setGameState("playing");
         this.isTransitioning = false;
         this.hudController.setObjective(
@@ -534,6 +609,50 @@ export class FirstGameController {
       void this.battleAudio.play();
     } catch {
       // Ignore autoplay restrictions silently
+    }
+  }
+
+  /**
+   * Called when the player successfully fires (hit the enemy).
+   * Applies damage, updates HUD and shows hit effect.
+   */
+  private handlePlayerShot(): void {
+    // Remove 1 heart (25%) from enemy
+    this.model.damageEnemy(1);
+    this.hudController.update();
+
+    // Visual feedback on enemy ship
+    this.view.showHitEffect(
+      this.model.enemyX + 180,
+      this.model.enemyY + 60,
+      true
+    );
+
+    if (this.model.enemyHealth === 0) {
+      console.log("🎉 Enemy defeated!");
+      this.model.setGameState("gameOver");
+    }
+  }
+
+  /**
+   * Called when the enemy fires at the player.
+   * Applies damage to player, updates HUD and shows hit effect.
+   */
+  private handleEnemyShot(): void {
+    // Remove 1 heart (25%) from player
+    this.model.damagePlayer(1);
+    this.hudController.update();
+
+    // Visual feedback on player ship
+    this.view.showHitEffect(
+      this.model.playerX + 110,
+      this.model.playerY + 50,
+      false
+    );
+
+    if (this.model.playerHealth === 0) {
+      console.log("💀 You were defeated!");
+      this.model.setGameState("gameOver");
     }
   }
 }

@@ -17,14 +17,20 @@ export interface GraphOptions {
   intercept?: number;
   victoryThreshold?: number;
   onMatch?: () => void;
+  onUpdate?: (slope: number, intercept: number, xShift: number) => void;
   /** legacy flags kept for compatibility; no-op */
   defaultEquation?: string;
   showInput?: boolean;
+  // Visual customization: allow callers to adjust overlay and line opacity
+  overlayOpacity?: number; // background overlay alpha (0.0 - 1.0)
+  lineAlpha?: number; // alpha for plotted lines (0.0 - 1.0)
+  canvasOpacity?: number; // overall canvas element opacity
 }
 
 interface GraphState {
   slope: number;
   intercept: number;
+  xShift: number; // horizontal shift applied when moving line with A/D
   matched: boolean;
 }
 
@@ -38,7 +44,8 @@ export class Graph {
   private targetIntercept: number;
   private targetPoints: ScatterDataPoint[];
   private state: GraphState;
-  private readonly keyHandler = (event: KeyboardEvent) => this.handleKeyDown(event);
+  private readonly keyHandler = (event: KeyboardEvent) =>
+    this.handleKeyDown(event);
   private displayEquation: string;
 
   constructor(container: HTMLElement, options: GraphOptions = {}) {
@@ -46,24 +53,33 @@ export class Graph {
     this.options = options;
 
     const providedEquation = options.equation ?? options.defaultEquation;
-    const parsed = providedEquation ? this.parseEquation(providedEquation) : null;
+    const parsed = providedEquation
+      ? this.parseEquation(providedEquation)
+      : null;
     const initialSlope = options.slope ?? parsed?.slope ?? this.randomSlope();
-    const initialIntercept = options.intercept ?? parsed?.intercept ?? this.randomIntercept();
+    const initialIntercept =
+      options.intercept ?? parsed?.intercept ?? this.randomIntercept();
 
     this.targetSlope = initialSlope;
     this.targetIntercept = initialIntercept;
     this.state = {
       slope: 1,
       intercept: 0,
+      xShift: 0,
       matched: false,
     };
-    this.displayEquation = providedEquation ?? this.formatEquation(this.targetSlope, this.targetIntercept);
+    this.displayEquation =
+      providedEquation ??
+      this.formatEquation(this.targetSlope, this.targetIntercept);
 
     const { label, canvas } = this.setupUI();
     this.targetLabel = label;
     this.canvas = canvas;
 
-    this.targetPoints = this.generateLinePoints(this.targetSlope, this.targetIntercept);
+    this.targetPoints = this.generateLinePoints(
+      this.targetSlope,
+      this.targetIntercept
+    );
     this.chart = new Chart(this.canvas, this.buildConfig());
     this.updateDisplays();
 
@@ -102,7 +118,16 @@ export class Graph {
     canvas.height = size;
     canvas.style.border = "2px solid #ffd700";
     canvas.style.borderRadius = "8px";
-    canvas.style.background = "rgba(0, 0, 0, 0.35)";
+    // Reduce background opacity so underlying game (boats) remains visible
+    const overlay = Number.isFinite(this.options.overlayOpacity)
+      ? this.options.overlayOpacity!
+      : 0.12;
+    canvas.style.background = `rgba(0, 0, 0, ${overlay})`;
+    // Slight overall transparency to help blend the graph over the scene
+    const canvasOp = Number.isFinite(this.options.canvasOpacity)
+      ? this.options.canvasOpacity!
+      : 0.95;
+    canvas.style.opacity = String(canvasOp);
     canvas.style.boxShadow = "0 4px 12px rgba(0,0,0,0.4)";
     this.container.appendChild(canvas);
 
@@ -110,14 +135,18 @@ export class Graph {
   }
 
   private buildConfig(): ChartConfiguration {
-    const playerPoints = this.generateLinePoints(this.state.slope, this.state.intercept);
+    const playerPoints = this.generateLinePoints(
+      this.state.slope,
+      this.state.intercept
+    );
     const data: ChartData<"scatter"> = {
       datasets: [
         {
           label: "Target",
           data: this.targetPoints,
           showLine: true,
-          borderColor: "#ffd700",
+          // Slight transparency so boats beneath are more visible
+          borderColor: `rgba(255, 215, 0, ${this.options.lineAlpha ?? 0.9})`,
           borderWidth: 2,
           pointRadius: 0,
         },
@@ -125,7 +154,8 @@ export class Graph {
           label: "Player",
           data: playerPoints,
           showLine: true,
-          borderColor: "#16f1ff",
+          // Make player line red so it stands out (alpha controlled by options)
+          borderColor: `rgba(255,80,80, ${this.options.lineAlpha ?? 0.9})`,
           borderWidth: 2,
           pointRadius: 0,
         },
@@ -184,10 +214,15 @@ export class Graph {
     };
   }
 
-  private generateLinePoints(slope: number, intercept: number): ScatterDataPoint[] {
+  private generateLinePoints(
+    slope: number,
+    intercept: number
+  ): ScatterDataPoint[] {
     const points: ScatterDataPoint[] = [];
     for (let x = -5; x <= 5; x += 0.25) {
-      const y = slope * x + intercept;
+      // apply horizontal shift (xShift) by evaluating y at (x - xShift)
+      const xShift = this.state?.xShift ?? 0;
+      const y = slope * (x - xShift) + intercept;
       if (y < -5 || y > 5) continue;
       points.push({ x: Number(x.toFixed(2)), y: Number(y.toFixed(2)) });
     }
@@ -199,6 +234,28 @@ export class Graph {
 
     let handled = false;
     switch (event.key) {
+      // WASD: move the line on x/y axes
+      case "w":
+      case "W":
+        this.adjustIntercept(0.1);
+        handled = true;
+        break;
+      case "s":
+      case "S":
+        this.adjustIntercept(-0.1);
+        handled = true;
+        break;
+      case "a":
+      case "A":
+        this.adjustXShift(-0.1);
+        handled = true;
+        break;
+      case "d":
+      case "D":
+        this.adjustXShift(0.1);
+        handled = true;
+        break;
+      // Arrow keys: slope and fine intercept adjustments
       case "ArrowUp":
         this.adjustIntercept(0.1);
         handled = true;
@@ -221,6 +278,14 @@ export class Graph {
 
     event.preventDefault();
     this.updatePlayerDataset();
+    // notify consumer (e.g., cannon) of updated slope/intercept/xShift
+    try {
+      this.options.onUpdate?.(
+        this.state.slope,
+        this.state.intercept,
+        this.state.xShift
+      );
+    } catch {}
     this.checkMatch();
     this.updateDisplays();
   }
@@ -235,10 +300,18 @@ export class Graph {
     this.state.intercept = Number(Math.min(4, Math.max(-4, next)).toFixed(2));
   }
 
+  private adjustXShift(delta: number) {
+    const next = this.state.xShift + delta;
+    this.state.xShift = Number(Math.min(4, Math.max(-4, next)).toFixed(2));
+  }
+
   private updatePlayerDataset() {
     if (!this.chart) return;
     const playerDataset = this.chart.data.datasets[1];
-    playerDataset.data = this.generateLinePoints(this.state.slope, this.state.intercept);
+    playerDataset.data = this.generateLinePoints(
+      this.state.slope,
+      this.state.intercept
+    );
     this.chart.update();
   }
 
@@ -276,7 +349,9 @@ export class Graph {
     }
 
     if (Math.abs(intercept) >= 0.01) {
-      result += ` ${intercept > 0 ? "+" : "-"} ${Math.abs(intercept).toFixed(2)}`;
+      result += ` ${intercept > 0 ? "+" : "-"} ${Math.abs(intercept).toFixed(
+        2
+      )}`;
     }
 
     return result;
@@ -297,9 +372,13 @@ export class Graph {
     this.targetIntercept = intercept;
     this.options.equation = equation;
     this.state.matched = false;
-    this.targetPoints = this.generateLinePoints(this.targetSlope, this.targetIntercept);
+    this.targetPoints = this.generateLinePoints(
+      this.targetSlope,
+      this.targetIntercept
+    );
 
-    this.displayEquation = equation ?? this.formatEquation(this.targetSlope, this.targetIntercept);
+    this.displayEquation =
+      equation ?? this.formatEquation(this.targetSlope, this.targetIntercept);
 
     if (this.chart) {
       this.chart.data.datasets[0].data = this.targetPoints;
@@ -309,7 +388,9 @@ export class Graph {
     this.updateDisplays();
   }
 
-  private parseEquation(equation: string): { slope: number; intercept: number } | null {
+  private parseEquation(
+    equation: string
+  ): { slope: number; intercept: number } | null {
     const cleaned = equation.replace(/\s+/g, "").toLowerCase();
     if (!cleaned.startsWith("y=")) return null;
 
