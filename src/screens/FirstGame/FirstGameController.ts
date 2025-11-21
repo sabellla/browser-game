@@ -193,7 +193,7 @@ export class FirstGameController {
           this.pendingIntroTimer = null;
           if (!this.isTransitioning) {
             console.log("⚔️ Intro complete! Battle begins!");
-            this.beginBattleTransition();
+            this.showInstructionsPopup();
           }
         }, 2000);
       }
@@ -207,6 +207,63 @@ export class FirstGameController {
         this.pendingIntroTimer = null;
       }
     }
+  }
+
+  // Show instructions popup after intro animation
+  private showInstructionsPopup(): void {
+    if (document.getElementById('firstgame-instructions-popup')) return;
+    const overlay = document.createElement('div');
+    overlay.id = 'firstgame-instructions-popup';
+    Object.assign(overlay.style, {
+      position: 'fixed',
+      top: '0',
+      left: '0',
+      width: '100vw',
+      height: '100vh',
+      background: 'rgba(0,0,0,0.7)',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      zIndex: '99999',
+    });
+    const box = document.createElement('div');
+    Object.assign(box.style, {
+      background: '#222',
+      color: '#ffd700',
+      padding: '36px 32px',
+      borderRadius: '18px',
+      boxShadow: '0 8px 32px rgba(0,0,0,0.7)',
+      textAlign: 'center',
+      maxWidth: '90vw',
+      fontFamily: 'Pirata One, Arial, sans-serif',
+      fontSize: '1.5rem',
+    });
+    box.innerHTML = `<h2 style="margin-bottom:18px; color:#ffd700;">Battle Instructions</h2>
+      <p style="margin-bottom:24px; color:#fff;">To defeat the enemy, please match the line and shoot!</p>`;
+    const btn = document.createElement('button');
+    btn.textContent = 'Continue';
+    Object.assign(btn.style, {
+      fontSize: '1.2rem',
+      padding: '12px 32px',
+      borderRadius: '8px',
+      background: '#ffd700',
+      color: '#222',
+      border: 'none',
+      cursor: 'pointer',
+      fontWeight: 'bold',
+      marginTop: '12px',
+      boxShadow: '0 2px 8px rgba(0,0,0,0.2)',
+      transition: 'background 0.2s',
+    });
+    btn.onmouseenter = () => (btn.style.background = '#ffe066');
+    btn.onmouseleave = () => (btn.style.background = '#ffd700');
+    btn.onclick = () => {
+      overlay.remove();
+      this.beginBattleTransition();
+    };
+    box.appendChild(btn);
+    overlay.appendChild(box);
+    document.body.appendChild(overlay);
   }
 
   private handleTransitioning(): void {
