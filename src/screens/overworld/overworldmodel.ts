@@ -21,7 +21,7 @@ export class OverworldModel {
 
     /**
      * Moves the ship in the specified direction
-     * Makes sure the ship doesn't go outside the sea boundaries
+     * Makes sure the ship doesn't go outside the screen
      * @param direction - Which way to move ('up', 'down', 'left', or 'right')
      */
     public moveShip(direction: 'up' | 'down' | 'left' | 'right'): void {
@@ -31,22 +31,24 @@ export class OverworldModel {
         // Ship size must match the view 
         const SHIP_WIDTH = 40;
         const SHIP_HEIGHT = 40;
+        // The ship's offset to help it not go offscreen can be sued for x and y
+        const SHIP_OFFSET= 20;
         switch (direction) {
             case 'up':
                 // Move up, but don't go above the top of the sea (y=0)
-                this.shipPosition.y = Math.max(0, this.shipPosition.y - MOVE_DISTANCE);
+                this.shipPosition.y = Math.max(SHIP_OFFSET, this.shipPosition.y - MOVE_DISTANCE);
                 break;
             case 'down':
                 // Move down, but don't go below the bottom of the seaa
-                this.shipPosition.y = Math.min(this.seaHeight - SHIP_HEIGHT, this.shipPosition.y + MOVE_DISTANCE);
+                this.shipPosition.y = Math.min(this.seaHeight - SHIP_HEIGHT+ SHIP_OFFSET, this.shipPosition.y + MOVE_DISTANCE);
                 break;
             case 'left':
-                // Move left, but don't go past the left edge of the sea (x=0)
-                this.shipPosition.x = Math.max(0, this.shipPosition.x - MOVE_DISTANCE);
+                // Move left, but don't go past the left edge of the sea (x=0 + offset)
+                this.shipPosition.x = Math.max(SHIP_OFFSET, this.shipPosition.x - MOVE_DISTANCE);
                 break;
             case 'right':
                 // Move right, but don't go past the right edge of the sea (right edge)
-                this.shipPosition.x = Math.min(this.seaWidth - SHIP_WIDTH, this.shipPosition.x + MOVE_DISTANCE);
+                this.shipPosition.x = Math.min(this.seaWidth - SHIP_WIDTH + SHIP_OFFSET, this.shipPosition.x + MOVE_DISTANCE);
                 break;
         }
     }
