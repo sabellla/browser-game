@@ -190,7 +190,8 @@ export class OverworldView {
 				width: 200, // Make it a reasonable size
 				height: 200,
 			});
-			//sabella adding code to implement main game in overworld
+			//sabella implement main game in overworld
+			
 			island1.setAttr('islandID', 'island1');
 			island1.on('click', () => {  //event listener
 				if (this.onIslandClick) {				//make island clickable

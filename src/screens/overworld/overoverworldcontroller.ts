@@ -71,7 +71,7 @@ export class OverworldController {
 		const problem = getQuestionForIsland(island);
 		this.quizOverlay.mount(problem, (result) => {
 			if (result === "success") {
-				this.view.setShipPosition(island); //param is position: {x: number; y: number}
+				this.model.moveShipToPosition(island.x, island.y);
 			}
 		});
 		

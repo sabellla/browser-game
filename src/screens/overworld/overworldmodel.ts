@@ -84,5 +84,13 @@ export class OverworldModel {
     public getIsland(id: string) {
         return this.islands.find(i => i.id === id);
     }
+    public getIslandPosition(id: string): { x: number; y: number } | null {
+        const island = this.getIsland(id);
+        return island ? { x: island.x, y: island.y } : null;
+    }
+    public moveShipToPosition(x: number, y: number): void {
+        this.shipPosition.x = x;
+        this.shipPosition.y = y;
+    }
 
 }
