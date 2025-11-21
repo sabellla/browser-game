@@ -15,11 +15,12 @@ export class FirstGameModel {
   private feedbackState: "none" | "correct" | "incorrect";
   public waveTime: number = 0;
   // Player and enemy positions (starting battle placement)
-  // Player should be bottom-right, pirate to the left and slightly higher
-  public playerX: number = 500;
+  // For intro sailing we start the player off the RIGHT and the enemy off the LEFT
+  // so they sail TOWARD each other during the intro animation.
+  public playerX: number = 920;
   public playerY: number = 440;
   public playerName: string = "Player";
-  public enemyX: number = 260;
+  public enemyX: number = -120;
   // Pirate ship slightly higher than the player's ship
   public enemyY: number = 420;
   public playerShipColor: string = "brown"; //default ship color
@@ -69,7 +70,11 @@ export class FirstGameModel {
   }
 
   public checkIntroComplete(): boolean {
-    return this.playerX >= 300; //placeholder value to end intro
+    // Intro is complete when the two ships are sufficiently close to each other.
+    // This is direction-agnostic and works whether ships come from left/right.
+    const distance = Math.abs(this.playerX - this.enemyX);
+    // Threshold chosen so they meet near the center of the stage
+    return distance <= 400;
   }
 
   public storeBattlePositions(): void {

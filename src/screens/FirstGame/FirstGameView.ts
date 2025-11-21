@@ -572,6 +572,20 @@ export class FirstGameView {
 
       this.boatLayer.add(playerGroup);
     }
+    else {
+      // Fallback: draw a simple placeholder ship so it never disappears
+      const playerFallback = new Konva.Group({
+        x: this.model.playerX + 60,
+        y: this.model.playerY,
+      });
+      const hull = new Konva.Rect({ x: -40, y: -10, width: 80, height: 24, fill: "#8b5a2b", cornerRadius: 6 });
+      const mast = new Konva.Rect({ x: -4, y: -44, width: 8, height: 40, fill: "#654321" });
+      const sail = new Konva.Path({ data: 'M 6 -38 C 30 -30 30 -6 6 -4 Z', fill: '#fff', scaleX: 0.9, scaleY: 0.9 });
+      playerFallback.add(hull);
+      playerFallback.add(mast);
+      playerFallback.add(sail);
+      this.boatLayer.add(playerFallback);
+    }
 
     if (this.enemyShipImage) {
       // Calculate wave bobbing for enemy ship (different phase)
@@ -601,6 +615,20 @@ export class FirstGameView {
       enemyGroup.add(enemyShip);
 
       this.boatLayer.add(enemyGroup);
+    }
+    else {
+      // Fallback enemy ship (mirrored)
+      const enemyFallback = new Konva.Group({
+        x: this.model.enemyX + 120,
+        y: this.model.enemyY,
+      });
+      const hullE = new Konva.Rect({ x: -40, y: -10, width: 80, height: 24, fill: "#5a3f2a", cornerRadius: 6 });
+      const mastE = new Konva.Rect({ x: -4, y: -44, width: 8, height: 40, fill: "#3b2a20" });
+      const sailE = new Konva.Path({ data: 'M -6 -38 C -30 -30 -30 -6 -6 -4 Z', fill: '#ddd', scaleX: 0.9, scaleY: 0.9 });
+      enemyFallback.add(hullE);
+      enemyFallback.add(mastE);
+      enemyFallback.add(sailE);
+      this.boatLayer.add(enemyFallback);
     }
 
     this.boatLayer.batchDraw();
@@ -862,6 +890,24 @@ export class FirstGameView {
    */
   public destroy(): void {
     this.stage.destroy();
+  }
+
+  /**
+   * Return the enemy ship position in stage coordinates (center of ship)
+   */
+  public getEnemyStagePosition(): { x: number; y: number } {
+    const x = this.model.enemyX + 120;
+    const y = this.model.enemyY + this.model.getWaveOffset(this.model.enemyX + 100, 6);
+    return { x, y };
+  }
+
+  /**
+   * Return the player ship position in stage coordinates (center of ship)
+   */
+  public getPlayerStagePosition(): { x: number; y: number } {
+    const x = this.model.playerX + 60;
+    const y = this.model.playerY + this.model.getWaveOffset(this.model.playerX, 8);
+    return { x, y };
   }
 
   /**

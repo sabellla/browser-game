@@ -32,6 +32,8 @@ export class FirstGameController {
   private transitionManager: KonvaTransitionManager;
   private battleScreen: BattleScreen | null = null;
   private isTransitioning = false;
+  // Timer id used to delay queuing the battle transition when intro finishes
+  private pendingIntroTimer: number | null = null;
   private battleAudio?: HTMLAudioElement;
 
   /**
@@ -162,16 +164,48 @@ export class FirstGameController {
    * Both ships sail in from opposite sides
    */
   private handleIntro(): void {
-    // Move player ship from left
-    this.model.movePlayerForward(2);
+    // We'll move ships explicitly toward each other and clamp them when
+    // they reach the intended meeting positions to avoid overshooting.
+    const playerSpeed = -2; // move leftwards
+    const enemySpeed = 1.5; // move rightwards
 
-    // Move enemy ship from right
-    this.model.moveEnemyForward(1.5);
+    const nextPlayerX = this.model.playerX + playerSpeed;
+    const nextEnemyX = this.model.enemyX + enemySpeed;
 
-    // Check if intro is complete
-    if (this.model.checkIntroComplete() && !this.isTransitioning) {
-      console.log("⚔️ Intro complete! Battle begins!");
-      this.beginBattleTransition();
+    // Meeting coordinates (where they should stop and start the transition)
+    const meetingPlayerX = 520;
+    const meetingEnemyX = 140;
+
+    // If the next positions would cross or reach the meeting area, clamp them
+    if (nextPlayerX <= meetingPlayerX || nextEnemyX >= meetingEnemyX || nextPlayerX <= nextEnemyX) {
+      // Lock ships into battle positions
+      this.model.playerX = meetingPlayerX;
+      this.model.enemyX = meetingEnemyX;
+      this.model.storeBattlePositions();
+      // Make sure the view updates immediately
+      try {
+        this.view.updateBoats();
+      } catch {}
+
+      // Schedule the transition timer if not already scheduled
+      if (this.pendingIntroTimer === null && !this.isTransitioning) {
+        this.pendingIntroTimer = window.setTimeout(() => {
+          this.pendingIntroTimer = null;
+          if (!this.isTransitioning) {
+            console.log("⚔️ Intro complete! Battle begins!");
+            this.beginBattleTransition();
+          }
+        }, 2000);
+      }
+    } else {
+      // Normal per-frame motion toward each other
+      this.model.playerX = nextPlayerX;
+      this.model.enemyX = nextEnemyX;
+      // If a timer was scheduled previously but they moved apart again, clear it
+      if (this.pendingIntroTimer !== null) {
+        clearTimeout(this.pendingIntroTimer);
+        this.pendingIntroTimer = null;
+      }
     }
   }
 
@@ -305,11 +339,18 @@ export class FirstGameController {
       this.hudController.update();
 
       // Visual feedback
-      this.view.showHitEffect(
-        this.model.enemyX + 180,
-        this.model.enemyY + 60,
-        true
-      );
+      try {
+        const enemyPos = (this.view as any).getEnemyStagePosition?.();
+        if (enemyPos) this.view.showHitEffect(enemyPos.x, enemyPos.y, true);
+        else
+          this.view.showHitEffect(
+            this.model.enemyX + 180,
+            this.model.enemyY + 60,
+            true
+          );
+      } catch {
+        this.view.showHitEffect(this.model.enemyX + 180, this.model.enemyY + 60, true);
+      }
 
       if (this.model.enemyHealth === 0) {
         console.log("🎉 Enemy defeated!");
@@ -322,11 +363,13 @@ export class FirstGameController {
       this.hudController.update();
 
       // Visual feedback
-      this.view.showHitEffect(
-        this.model.playerX + 50,
-        this.model.playerY + 50,
-        false
-      );
+      try {
+        const playerPos = (this.view as any).getPlayerStagePosition?.();
+        if (playerPos) this.view.showHitEffect(playerPos.x, playerPos.y, false);
+        else this.view.showHitEffect(this.model.playerX + 50, this.model.playerY + 50, false);
+      } catch {
+        this.view.showHitEffect(this.model.playerX + 50, this.model.playerY + 50, false);
+      }
 
       if (this.model.playerHealth === 0) {
         console.log("💀 You were defeated!");
@@ -494,6 +537,11 @@ export class FirstGameController {
     try {
       (this.view as any).hideDeckView?.();
     } catch {}
+    // Clear any pending intro timer to avoid starting transition after destroy
+    if (this.pendingIntroTimer !== null) {
+      clearTimeout(this.pendingIntroTimer);
+      this.pendingIntroTimer = null;
+    }
     if (this.battleAudio) {
       this.battleAudio.pause();
       this.battleAudio = undefined;
@@ -526,12 +574,11 @@ export class FirstGameController {
               onPlayerFire: () => {
                 // Animate Konva cannon from player's deck to enemy, then apply damage
                 try {
+                  const enemyPos = (this.view as any).getEnemyStagePosition?.();
+                  const tx = enemyPos ? enemyPos.x : this.model.enemyX + 180;
+                  const ty = enemyPos ? enemyPos.y : this.model.enemyY + 60;
                   (this.view as any)
-                    .animateKonvaCannon?.(
-                      "player",
-                      this.model.enemyX + 180,
-                      this.model.enemyY + 60
-                    )
+                    .animateKonvaCannon?.("player", tx, ty)
                     .then(() => this.handlePlayerShot())
                     .catch(() => this.handlePlayerShot());
                 } catch {
@@ -540,12 +587,11 @@ export class FirstGameController {
               },
               onEnemyFire: () => {
                 try {
+                  const playerPos = (this.view as any).getPlayerStagePosition?.();
+                  const tx = playerPos ? playerPos.x : this.model.playerX + 110;
+                  const ty = playerPos ? playerPos.y : this.model.playerY + 50;
                   (this.view as any)
-                    .animateKonvaCannon?.(
-                      "enemy",
-                      this.model.playerX + 110,
-                      this.model.playerY + 50
-                    )
+                    .animateKonvaCannon?.("enemy", tx, ty)
                     .then(() => this.handleEnemyShot())
                     .catch(() => this.handleEnemyShot());
                 } catch {
@@ -575,11 +621,15 @@ export class FirstGameController {
         } catch {}
         // If battleScreen exists, notify it of enemy target coordinates (so cannon aims correctly)
         try {
-          // pass stage coordinates matching where the enemy is actually drawn (view shifts +120)
-          this.battleScreen?.setEnemyTarget?.(
-            this.model.enemyX + 180,
-            this.model.enemyY + 60
-          );
+          const enemyPos = (this.view as any).getEnemyStagePosition?.();
+          if (enemyPos) {
+            this.battleScreen?.setEnemyTarget?.(enemyPos.x, enemyPos.y);
+          } else {
+            this.battleScreen?.setEnemyTarget?.(
+              this.model.enemyX + 180,
+              this.model.enemyY + 60
+            );
+          }
         } catch {}
         this.model.setGameState("playing");
         this.isTransitioning = false;
@@ -622,11 +672,13 @@ export class FirstGameController {
     this.hudController.update();
 
     // Visual feedback on enemy ship
-    this.view.showHitEffect(
-      this.model.enemyX + 180,
-      this.model.enemyY + 60,
-      true
-    );
+    try {
+      const enemyPos = (this.view as any).getEnemyStagePosition?.();
+      if (enemyPos) this.view.showHitEffect(enemyPos.x, enemyPos.y, true);
+      else this.view.showHitEffect(this.model.enemyX + 180, this.model.enemyY + 60, true);
+    } catch {
+      this.view.showHitEffect(this.model.enemyX + 180, this.model.enemyY + 60, true);
+    }
 
     if (this.model.enemyHealth === 0) {
       console.log("🎉 Enemy defeated!");
@@ -644,11 +696,13 @@ export class FirstGameController {
     this.hudController.update();
 
     // Visual feedback on player ship
-    this.view.showHitEffect(
-      this.model.playerX + 110,
-      this.model.playerY + 50,
-      false
-    );
+    try {
+      const playerPos = (this.view as any).getPlayerStagePosition?.();
+      if (playerPos) this.view.showHitEffect(playerPos.x, playerPos.y, false);
+      else this.view.showHitEffect(this.model.playerX + 110, this.model.playerY + 50, false);
+    } catch {
+      this.view.showHitEffect(this.model.playerX + 110, this.model.playerY + 50, false);
+    }
 
     if (this.model.playerHealth === 0) {
       console.log("💀 You were defeated!");
