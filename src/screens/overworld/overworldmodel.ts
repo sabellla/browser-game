@@ -1,4 +1,3 @@
-
 // keeps track of ship position 
 export class OverworldModel {
     // Stores the current x and y position of the player's ship
@@ -72,25 +71,5 @@ export class OverworldModel {
         };
     }
 
-    //sabella adding code to implement main game in overworld
-    // Islands data 
-    private islands = [
-        { id: 'island1', x: 500, y: 200, equation: 'equation1'},  //placeholder  for now
-        { id: 'island2', x: 100, y: 400, equation: 'equation2'},    //questions will be linked to each island
-        { id: 'island3', x: 280, y: 120, equation: 'equation3'},    
-        { id: 'island4', x: 450, y: 430, equation: 'equation4'},
-        { id: 'island5', x: 400, y: 300, equation: 'equation5'},
-    ];
-    public getIsland(id: string) {
-        return this.islands.find(i => i.id === id);
-    }
-    public getIslandPosition(id: string): { x: number; y: number } | null {
-        const island = this.getIsland(id);
-        return island ? { x: island.x, y: island.y } : null;
-    }
-    public moveShipToPosition(x: number, y: number): void {
-        this.shipPosition.x = x;
-        this.shipPosition.y = y;
-    }
 
 }
