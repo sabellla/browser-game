@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, type Mock, vi } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { FirstGameController } from '../screens/FirstGame/FirstGameController';
 
 vi.mock("konva", () => {
@@ -59,7 +59,7 @@ describe("FirstGameController", () => {
   });
 
   it("should create a FirstGameView with the provided canvas", () => {
-    const controller = new FirstGameController(canvas);
+    new FirstGameController(canvas);
 
     expect(FirstGameView).toHaveBeenCalledTimes(1);
     expect(FirstGameView).toHaveBeenCalledWith(canvas, expect.anything());

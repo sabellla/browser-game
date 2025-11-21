@@ -19,6 +19,11 @@ export class FirstGameView {
   private boatLayer: Konva.Layer;
   private hudLayer: Konva.Layer; // 🎯 HUD Layer for health/objectives
   private model: FirstGameModel;
+  private deckGroup: Konva.Group | null = null;
+  private isDeckView: boolean = false;
+  // Konva cannon elements (created when deck view is shown)
+  private cannonGroup: Konva.Group | null = null;
+  private cannonBarrel: Konva.Rect | null = null;
 
   // Ship images (we'll load these)
   private playerShipImage: Konva.Image | null = null;
@@ -93,6 +98,175 @@ export class FirstGameView {
     this.loadShipImages();
   }
 
+  /** Create and show a Konva "inside deck" overlay (player's deck interior) */
+  public showDeckView(): void {
+    if (this.deckGroup) return; // already shown
+
+    const stageWidth = this.stage.width();
+    const stageHeight = this.stage.height();
+
+    const group = new Konva.Group({ name: "deckOverlay" });
+
+    // We'll create an opaque overlay around a transparent "window" so the
+    // Konva-drawn sea and pirate ship remain visible through the opening.
+    const windowX = 40; // window left edge
+    const windowY = 40; // window top edge
+    const windowW = Math.min(420, stageWidth - 160);
+    const windowH = Math.min(stageHeight - 260, 360);
+
+    // Top overlay
+    const topRect = new Konva.Rect({
+      x: 0,
+      y: 0,
+      width: stageWidth,
+      height: windowY,
+      fill: "rgba(0,0,0,0.16)",
+    });
+    group.add(topRect);
+    // Left overlay
+    const leftRect = new Konva.Rect({
+      x: 0,
+      y: windowY,
+      width: windowX,
+      height: windowH,
+      fill: "rgba(0,0,0,0.16)",
+    });
+    group.add(leftRect);
+    // Right overlay
+    const rightRect = new Konva.Rect({
+      x: windowX + windowW,
+      y: windowY,
+      width: stageWidth - (windowX + windowW),
+      height: windowH,
+      fill: "rgba(0,0,0,0.16)",
+    });
+    group.add(rightRect);
+    // Bottom overlay above the sea (but leave room for deck itself)
+    const bottomOverlayHeight = 120;
+    const bottomRect = new Konva.Rect({
+      x: 0,
+      y: windowY + windowH,
+      width: stageWidth,
+      height: stageHeight - (windowY + windowH) - bottomOverlayHeight,
+      fill: "rgba(0,0,0,0.12)",
+    });
+    group.add(bottomRect);
+
+    // Wood deck at very bottom (visible foreground)
+    const deckY = stageHeight - 160;
+    const deck = new Konva.Rect({
+      x: 0,
+      y: deckY,
+      width: stageWidth,
+      height: 160,
+      fillLinearGradientStartPoint: { x: 0, y: deckY },
+      fillLinearGradientEndPoint: { x: 0, y: stageHeight },
+      fillLinearGradientColorStops: [0, "#8b5a2b", 1, "#6b4020"],
+      opacity: 0.98,
+      cornerRadius: 6,
+    });
+    group.add(deck);
+
+    // Plank lines on deck
+    const plankCount = Math.floor(stageWidth / 60);
+    for (let i = 0; i < plankCount; i++) {
+      const x = i * 60;
+      const plank = new Konva.Rect({
+        x,
+        y: deckY,
+        width: 6,
+        height: 160,
+        fill: "rgba(0,0,0,0.06)",
+        opacity: 0.9,
+      });
+      group.add(plank);
+    }
+
+    // Railing in front (on top of deck)
+    const rail = new Konva.Rect({
+      x: 0,
+      y: deckY - 60,
+      width: stageWidth,
+      height: 18,
+      fill: "#5a3f2a",
+      opacity: 0.95,
+    });
+    group.add(rail);
+
+    // Decorative posts
+    for (let px = 30; px < stageWidth; px += 120) {
+      const post = new Konva.Circle({
+        x: px,
+        y: deckY - 50,
+        radius: 8,
+        fill: "#3b2a20",
+      });
+      group.add(post);
+    }
+
+    // Add group above boats (hudLayer sits on top)
+    this.hudLayer.add(group);
+    this.hudLayer.batchDraw();
+    this.deckGroup = group;
+    this.isDeckView = true;
+
+    // Create Konva cannon on deck so it's visible immediately when deck view opens
+    if (!this.cannonGroup) {
+      const stageH = this.stage.height();
+      // Place cannon on the LEFT side of the deck (opposite the Shoot button)
+      const cg = new Konva.Group({ x: 160, y: stageH - 120 });
+      // soft marker so we can visually confirm cannon origin during debugging
+      const marker = new Konva.Circle({
+        x: 0,
+        y: 0,
+        radius: 28,
+        fill: "rgba(255,215,0,0.08)",
+        stroke: "rgba(255,215,0,0.6)",
+        strokeWidth: 2,
+      });
+      const base = new Konva.Circle({
+        x: 0,
+        y: 0,
+        radius: 22,
+        fill: "#666",
+        stroke: "#ffffff",
+        strokeWidth: 2,
+      });
+      // barrel positioned above base; set offset so rotation pivots at base center
+      const barrel = new Konva.Rect({
+        x: -10,
+        y: -36,
+        width: 20,
+        height: 48,
+        fill: "#555",
+        cornerRadius: 4,
+        stroke: "#eee",
+        strokeWidth: 1,
+      });
+      // pivot the barrel so rotation looks natural
+      barrel.offsetY(18);
+      cg.add(marker);
+      cg.add(base);
+      cg.add(barrel);
+      // ensure cannon is on top of the deck visuals
+      this.hudLayer.add(cg);
+      this.cannonGroup = cg;
+      this.cannonBarrel = barrel;
+      // bring to top explicitly
+      cg.moveToTop();
+      this.hudLayer.batchDraw();
+    }
+  }
+
+  /** Hide and remove the deck overlay */
+  public hideDeckView(): void {
+    if (!this.deckGroup) return;
+    this.deckGroup.destroy();
+    this.deckGroup = null;
+    this.isDeckView = false;
+    this.hudLayer.batchDraw();
+  }
+
   /**
    * 🎨 Coworker's simplified clear method
    * Clears both the canvas (if used) and Konva layers
@@ -124,7 +298,7 @@ export class FirstGameView {
     this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
 
     this.ctx.fillStyle = "#fff";
-    this.ctx.font = "bold 40px \"Pirata One\"";
+    this.ctx.font = 'bold 40px "Pirata One"';
     this.ctx.textAlign = "center";
     this.ctx.fillText(
       "First Game Screen",
@@ -132,7 +306,7 @@ export class FirstGameView {
       this.canvas.height / 2
     );
 
-    this.ctx.font = "18px \"Pirata One\"";
+    this.ctx.font = '18px "Pirata One"';
     this.ctx.fillText(
       "TODO: implement gameplay",
       this.canvas.width / 2,
@@ -369,8 +543,9 @@ export class FirstGameView {
       const playerWaveOffset = this.model.getWaveOffset(this.model.playerX, 8);
 
       // Create a group for the player ship (so we can add name label later)
+      // shift the player ship slightly to the right for better visibility
       const playerGroup = new Konva.Group({
-        x: this.model.playerX,
+        x: this.model.playerX + 60,
         y: this.model.playerY + playerWaveOffset,
       });
 
@@ -380,20 +555,36 @@ export class FirstGameView {
       playerShip.y(0);
       playerGroup.add(playerShip);
 
-      // Add player name label above ship
-      const nameLabel = new Konva.Text({
-        x: -20,
-        y: -30,
-        text: this.model.playerName,
-        fontSize: 16,
-        fontFamily: "Pirata One",
-        fill: "white",
-        stroke: "black",
-        strokeWidth: 1,
-      });
-      playerGroup.add(nameLabel);
+      // Add player name label above ship (hide when inside deck view)
+      if (!this.isDeckView) {
+        const nameLabel = new Konva.Text({
+          x: -20,
+          y: -30,
+          text: this.model.playerName,
+          fontSize: 16,
+          fontFamily: "Pirata One",
+          fill: "white",
+          stroke: "black",
+          strokeWidth: 1,
+        });
+        playerGroup.add(nameLabel);
+      }
 
       this.boatLayer.add(playerGroup);
+    }
+    else {
+      // Fallback: draw a simple placeholder ship so it never disappears
+      const playerFallback = new Konva.Group({
+        x: this.model.playerX + 60,
+        y: this.model.playerY,
+      });
+      const hull = new Konva.Rect({ x: -40, y: -10, width: 80, height: 24, fill: "#8b5a2b", cornerRadius: 6 });
+      const mast = new Konva.Rect({ x: -4, y: -44, width: 8, height: 40, fill: "#654321" });
+      const sail = new Konva.Path({ data: 'M 6 -38 C 30 -30 30 -6 6 -4 Z', fill: '#fff', scaleX: 0.9, scaleY: 0.9 });
+      playerFallback.add(hull);
+      playerFallback.add(mast);
+      playerFallback.add(sail);
+      this.boatLayer.add(playerFallback);
     }
 
     if (this.enemyShipImage) {
@@ -404,8 +595,9 @@ export class FirstGameView {
       );
 
       // Create enemy ship group
+      // shift enemy more to the right so it appears closer to the deck window
       const enemyGroup = new Konva.Group({
-        x: this.model.enemyX,
+        x: this.model.enemyX + 120,
         y: this.model.enemyY + enemyWaveOffset,
       });
 
@@ -424,8 +616,120 @@ export class FirstGameView {
 
       this.boatLayer.add(enemyGroup);
     }
+    else {
+      // Fallback enemy ship (mirrored)
+      const enemyFallback = new Konva.Group({
+        x: this.model.enemyX + 120,
+        y: this.model.enemyY,
+      });
+      const hullE = new Konva.Rect({ x: -40, y: -10, width: 80, height: 24, fill: "#5a3f2a", cornerRadius: 6 });
+      const mastE = new Konva.Rect({ x: -4, y: -44, width: 8, height: 40, fill: "#3b2a20" });
+      const sailE = new Konva.Path({ data: 'M -6 -38 C -30 -30 -30 -6 -6 -4 Z', fill: '#ddd', scaleX: 0.9, scaleY: 0.9 });
+      enemyFallback.add(hullE);
+      enemyFallback.add(mastE);
+      enemyFallback.add(sailE);
+      this.boatLayer.add(enemyFallback);
+    }
 
     this.boatLayer.batchDraw();
+  }
+
+  /** Create/update the Konva cannon on the deck and optionally rotate it to match slope */
+  public updateCannonRotation(slope: number, xShift = 0) {
+    if (!this.isDeckView) return;
+    if (!this.cannonGroup) return;
+
+    // Compute a simple angle based on slope: aim left/up for positive slope
+    const dx = -1 * (200 + xShift * 20); // shoot leftwards from deck
+    const dy = slope * Math.abs(dx);
+    const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+    // rotate barrel around its offset pivot
+    this.cannonBarrel?.to({ rotation: angle, duration: 0.12 });
+  }
+
+  /** Animate a cannonball using Konva from deck to a target point in stage coordinates */
+  public animateKonvaCannon(
+    who: "player" | "enemy",
+    tx: number,
+    ty: number
+  ): Promise<void> {
+    return new Promise((resolve) => {
+      if (!this.isDeckView) {
+        resolve();
+        return;
+      }
+
+      const stageH = this.stage.height();
+
+      // If cannon group doesn't exist create it
+      if (!this.cannonGroup) {
+        // create cannon group near the bottom-right deck area
+        // When animating and creating the cannon dynamically, place it on
+        // the left side so it sits opposite the Shoot button on the right.
+        const group = new Konva.Group({ x: 160, y: stageH - 120 });
+        const base = new Konva.Circle({ x: 0, y: 0, radius: 18, fill: "#333" });
+        const barrel = new Konva.Rect({
+          x: -8,
+          y: -30,
+          width: 16,
+          height: 40,
+          fill: "#222",
+          cornerRadius: 4,
+        });
+        group.add(base);
+        group.add(barrel);
+        this.hudLayer.add(group);
+        this.cannonGroup = group;
+        this.cannonBarrel = barrel;
+      }
+
+      const startX = (this.cannonGroup.x() ?? 160) + 0;
+      const startY = (this.cannonGroup.y() ?? stageH - 120) + -20;
+
+      const ball = new Konva.Circle({
+        x: startX,
+        y: startY,
+        radius: 8,
+        fill: "#111",
+        zIndex: 1300,
+      });
+      this.hudLayer.add(ball);
+      this.hudLayer.batchDraw();
+
+      const dur = 0.8;
+      const tween = new Konva.Tween({
+        node: ball,
+        duration: dur,
+        x: tx,
+        y: ty,
+        onFinish: () => {
+          // explosion
+          const expl = new Konva.Circle({
+            x: tx,
+            y: ty,
+            radius: 6,
+            fill: who === "player" ? "orange" : "red",
+            opacity: 0.95,
+          });
+          this.hudLayer.add(expl);
+          const eTween = new Konva.Tween({
+            node: expl,
+            duration: 0.35,
+            radius: 36,
+            opacity: 0,
+            onFinish: () => {
+              expl.destroy();
+            },
+          });
+          eTween.play();
+          ball.destroy();
+          this.hudLayer.batchDraw();
+          resolve();
+        },
+      });
+
+      tween.play();
+    });
   }
 
   /**
@@ -513,7 +817,7 @@ export class FirstGameView {
 
     // 🎨 Coworker's simplified canvas approach
     if (this.canvas && this.ctx) {
-      this.ctx.font = "18px \"Pirata One\"";
+      this.ctx.font = '18px "Pirata One"';
       this.ctx.textAlign = "center";
 
       if (feedbackState === "correct") {
@@ -586,6 +890,24 @@ export class FirstGameView {
    */
   public destroy(): void {
     this.stage.destroy();
+  }
+
+  /**
+   * Return the enemy ship position in stage coordinates (center of ship)
+   */
+  public getEnemyStagePosition(): { x: number; y: number } {
+    const x = this.model.enemyX + 120;
+    const y = this.model.enemyY + this.model.getWaveOffset(this.model.enemyX + 100, 6);
+    return { x, y };
+  }
+
+  /**
+   * Return the player ship position in stage coordinates (center of ship)
+   */
+  public getPlayerStagePosition(): { x: number; y: number } {
+    const x = this.model.playerX + 60;
+    const y = this.model.playerY + this.model.getWaveOffset(this.model.playerX, 8);
+    return { x, y };
   }
 
   /**
