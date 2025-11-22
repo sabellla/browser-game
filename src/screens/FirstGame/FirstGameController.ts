@@ -96,7 +96,7 @@ export class FirstGameController {
   }
 
   /**
-   * The Game Loop - The Heart of the Game! ❤️
+   * The Game Loop - The Heart of the Game!
    *
    * EDUCATION: This is called 60 times per second (60 FPS)!
    * - It updates the model (move boats, animate waves)
