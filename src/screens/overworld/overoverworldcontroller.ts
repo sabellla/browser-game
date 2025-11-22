@@ -1,5 +1,7 @@
 import { OverworldModel } from './overworldmodel';
 import { OverworldView } from './overworldview';
+import { getQuestionForIsland } from './overworldQuiz/generator';
+import { createQuizOverlay } from './overworldQuizOverlay';
 
 /**
  *
@@ -8,6 +10,7 @@ import { OverworldView } from './overworldview';
 export class OverworldController {
 	private model: OverworldModel;
 	private view: OverworldView;
+	private quizOverlay = createQuizOverlay();
 
 
 	constructor(model: OverworldModel, view: OverworldView) {
@@ -25,6 +28,13 @@ export class OverworldController {
 		this.view.init(dims.width, dims.height, playerName);
 		// Draw the ship at its starting position
 		this.view.setShipPosition(this.model.getShipPosition());
+
+		//Sabell set up island click handling
+		this.view.setIslandClickHandler((islandId) => {
+			const island = this.model.getIsland(islandId);
+			if (!island) return;
+			this.launchQuestion(island);
+		});
 
 		// Add WASD keyboard handling
 		window.addEventListener('keydown', (e) => {
@@ -59,6 +69,16 @@ export class OverworldController {
 			}
 		});
 	}
+	private async launchQuestion(island: { id: string; x: number; y: number; equation: string; }) {
+		const problem = getQuestionForIsland(island);
+		this.quizOverlay.mount(problem, (result) => {
+			if (result === "success") {
+				this.model.moveShipToPosition(island.x, island.y);
+			}
+		});
+
+	}
+
 
 
 }
