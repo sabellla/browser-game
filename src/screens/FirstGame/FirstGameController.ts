@@ -145,11 +145,114 @@ export class FirstGameController {
     // Check if intro is complete
     if (this.model.checkIntroComplete()) {
       console.log("⚔️ Intro complete! Battle begins!");
+      this.showInstructionsPopup();
+    }
+  }
+
+  // Show instructions popup after intro animation
+  private showInstructionsPopup(): void {
+    // Only allow one overlay at a time
+    if ((this as any)._instructionsOverlay) return;
+    const stage = this.view.getStage();
+    const layer = new (window as any).Konva.Layer();
+    // Dim background
+    const bg = new (window as any).Konva.Rect({
+      x: 0, y: 0, width: stage.width(), height: stage.height(),
+      fill: 'rgba(0,0,0,0.7)',
+      listening: true
+    });
+    // Main box
+    const boxW = 480, boxH = 240;
+    const box = new (window as any).Konva.Rect({
+      x: (stage.width() - boxW) / 2,
+      y: (stage.height() - boxH) / 2,
+      width: boxW,
+      height: boxH,
+      fill: '#222',
+      cornerRadius: 18,
+      shadowColor: '#000',
+      shadowBlur: 24,
+      shadowOffset: { x: 0, y: 8 },
+      opacity: 1,
+      listening: true,
+    });
+    // Title
+    const title = new (window as any).Konva.Text({
+      x: (stage.width() - boxW) / 2,
+      y: (stage.height() - boxH) / 2 + 32,
+      width: boxW,
+      text: 'Battle Instructions',
+      fontSize: 32,
+      fontFamily: 'Pirata One, Arial',
+      fill: '#ffd700',
+      align: 'center',
+      listening: false,
+    });
+    // Instructions
+    const instr = new (window as any).Konva.Text({
+      x: (stage.width() - boxW) / 2 + 24,
+      y: (stage.height() - boxH) / 2 + 80,
+      width: boxW - 48,
+      text: 'To defeat the enemy, please match the line and shoot!',
+      fontSize: 20,
+      fontFamily: 'Arial',
+      fill: '#fff',
+      align: 'center',
+      listening: false,
+    });
+    // Button
+    const btnW = 180, btnH = 48;
+    const btn = new (window as any).Konva.Rect({
+      x: (stage.width() - btnW) / 2,
+      y: (stage.height() - boxH) / 2 + boxH - btnH,
+      width: btnW,
+      height: btnH,
+      fill: '#ffd700',
+      cornerRadius: 10,
+      shadowColor: '#000',
+      shadowBlur: 8,
+      shadowOffset: { x: 0, y: 2 },
+      opacity: 1,
+      listening: true,
+    });
+    const btnText = new (window as any).Konva.Text({
+      x: (stage.width() - btnW) / 2,
+      y: (stage.height() - boxH) / 2 + boxH - btnH - 5,
+      width: btnW,
+      height: btnH,
+      text: 'Continue',
+      fontSize: 22,
+      fontFamily: 'Pirata One, Arial',
+      fill: '#222',
+      align: 'center',
+      verticalAlign: 'middle',
+      listening: false,
+    });
+    // Button interactivity
+    btn.on('mouseenter', () => { btn.fill('#ffe066'); layer.draw(); });
+    btn.on('mouseleave', () => { btn.fill('#ffd700'); layer.draw(); });
+    btn.on('click tap', () => {
+      stage.container().style.cursor = '';
+      layer.destroy();
+      (this as any)._instructionsOverlay = null;
       this.hudController.setObjective(
         "Battle has begun! Solve equations to fire cannons!"
       );
-      // TODO: Show instructions or start battle mechanics
-    }
+      this.model.gameState = "playing";
+    });
+    // Cursor change
+    btn.on('mouseover', () => { stage.container().style.cursor = 'pointer'; });
+    btn.on('mouseout', () => { stage.container().style.cursor = ''; });
+    // Add to layer
+    layer.add(bg);
+    layer.add(box);
+    layer.add(title);
+    layer.add(instr);
+    layer.add(btn);
+    layer.add(btnText);
+    stage.add(layer);
+    layer.moveToTop();
+    (this as any)._instructionsOverlay = layer;
   }
 
   /**
