@@ -21,6 +21,7 @@ export class PlayerController {
    * This is a special function that runs when we first create the PlayerController.
    * @param model This is our box of information (PlayerModel).
    * @param view This is our screen (PlayerView).
+   * @param onStartGameCallback This is a function that gets called when the player starts the game.
    */
   private onStartGameCallback?: () => void;
 
