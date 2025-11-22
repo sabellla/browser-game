@@ -1,24 +1,16 @@
-// PlayerModel is like a box where we keep all the information, like the player's name and ship color.
 import { PlayerModel } from "./PlayerModel";
-// PlayerView is what shows the game on the screen. It's like the TV screen for our game.
 import { PlayerView } from "./PlayerView";
 
 /**
- * This is the PlayerController.
- * It tells the Model (the box of information) and the View (the screen) what to do.
- * When you click a button on the screen, the View tells the Controller.
  * The Controller then tells the Model to save the new information.
  * And it tells the View to show the new thing you chose.
  */
 export class PlayerController {
-  // These are secret that only the PlayerController can open.
-  // 'model' is our box of information.
   private model: PlayerModel;
-  // 'view' is our screen.
   private view: PlayerView;
 
   /**
-   * This is a special function that runs when we first create the PlayerController.
+   * three things the controller manages
    * @param model This is our box of information (PlayerModel).
    * @param view This is our screen (PlayerView).
    * @param onStartGameCallback This is a function that gets called when the player starts the game.
@@ -35,23 +27,23 @@ export class PlayerController {
     this.onStartGameCallback = onStartGameCallback;
 
     console.log('PlayerController initialized with callback:', !!onStartGameCallback);
-
-    // We are telling the screen (View) what to do when you click on things.
-    // When you pick a ship color, we tell it to run our 'handleShipColorSelection' function.
+    // these connect the view's events to the handler functions in the controller
+    
+    // connceccts color clicks 
     this.view.ShipColorSelection(this.handleShipColorSelection);
 
-    // When you pick an avatar, we tell it to run our 'handleAvatarSelection' function.
+    // connects avatar clicks
     this.view.AvatarSelection(this.handleAvatarSelection);
 
-    // When you click the "Start Game" button, we tell it to run our 'handleStartGame' function.
+    // connects start game button click
     this.view.StartGame(this.handleStartGame);
   }
 
   /**
-   * This function gets everything to show/start
+   * This function gets everything to show eveyrthing
    */
   public init() {
-    // We tell the screen to show everything for the first time.
+
     this.view.render();
   }
 
@@ -61,11 +53,14 @@ export class PlayerController {
    * This function runs when you pick a ship color.
    * @param color This is the color you picked.
    */
+
+  // runs when you pick a color 
   private handleShipColorSelection = (color: string) => {
-    // We tell our box of information (Model) to save the new ship color.
+    // saves it to the model
     this.model.setShipColor(color);
-    // We tell the screen (View) to show the new color you picked.
+    // updates the ship image on the view
     this.view.updateShipImage(color);
+    // adds gold border to selected color
     this.view.highlightSelectedColor(color);
   };
 
@@ -74,9 +69,9 @@ export class PlayerController {
    * @param avatar This is the avatar you picked.
    */
   private handleAvatarSelection = (avatar: string) => {
-    // We tell our box of information (Model) to save the new avatar.
+    // saves the avatar that we clicked
     this.model.setAvatar(avatar);
-    // We tell the screen (View) to highlight the avatar you picked with a gold border.
+    // tells the view to highlight the selected avatar
     this.view.highlightSelectedAvatar(avatar);
   };
 
@@ -85,16 +80,19 @@ export class PlayerController {
    */
   private handleStartGame = () => {
     console.log('Start Game button clicked!');
-    // We get the player's name from the screen (View) and save it in our box of information (Model).
+    // saves your typed name
     this.model.setPlayerName(this.view.getPlayerName());
+    // for debugging log the saved name
     console.log('Player name saved:', this.model.getPlayerName());
 
-    // Call the callback to start the overworld if provided
+    // calls the call back to navigate to the game screen
+    //if statment to check if callback exists
     if (this.onStartGameCallback) {
+      //debugging log
       console.log('Calling navigation callback...');
       this.onStartGameCallback();
     } else {
-      console.log('No navigation callback provided!');
+      console.log('No navigation callback provided!'); //debugging log
     }
   };
 }

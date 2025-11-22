@@ -1,6 +1,5 @@
 
 import Konva from 'konva';
-// We need our box of information (PlayerModel) to know what to draw.
 import { PlayerModel } from './PlayerModel';
 
 /**
@@ -11,14 +10,15 @@ import { PlayerModel } from './PlayerModel';
  */
 export class PlayerView {
 
+    //thes are all the things we need to draw on the screen
+    //stage is the canvas
+    // layer is where we draw
+    //model is how we update the view based on the models info
     private stage: Konva.Stage;
-    // A layer is like a clear sheet of plastic we put on top of our paper.
-    // We can draw things on the layer.
     private layer: Konva.Layer;
-    // This is our box of information.
     private model: PlayerModel;
 
-    // These are special secret boxes where we can keep things we need to remember.
+    // these tracks text input state
     private isEditingName: boolean = false; // This tells us if the player is currently typing their name.
     private nameInputText!: Konva.Text; // This is the text that shows the player's name.
     private nameInputCursor!: Konva.Line; // This is the little blinking line that shows where the player is typing.
@@ -31,27 +31,31 @@ export class PlayerView {
     constructor(containerId: string, model: PlayerModel) {
         this.model = model;
 
-        // We create our big piece of paper (Stage) and tell it where to go on the webpage.
+        // making it the same size as the menu screen
         this.stage = new Konva.Stage({
             container: containerId,
             width: 800, // Make it as wide as the menu screen.
             height: 600, // Make it as tall as the menu screen.
         });
 
-        // We create a clear sheet of plastic (Layer) to draw on.
+        // create a new layer to draw on
         this.layer = new Konva.Layer();
-        // We put the layer on top of our paper (Stage).
+        // adds the layer to the stage
         this.stage.add(this.layer);
 
         // We draw everything for the first time.
         this.draw();
+        // For debugging: log clicks on the stage
         this.stage.on('click', (e) => {
         console.log('Stage clicked:', (e.target as Konva.Node).name());
         });
-
-        // This is like telling the computer to listen for clicks on the paper.
+        /**
+         * listens for clicks on the stage.
+         * if you clicks on the name box, sets editingname to true
+         * if you clicks anywhere else, sets editingname to false
+         */
         this.stage.on('click', (e) => {
-            // If the player clicks on the name box...
+            // If the player clicks on the name box
             if ((e.target as Konva.Node).getAttr('name') === 'nameInputRect') {
                 // ...we tell the computer that the player is typing their name.
                 this.isEditingName = true;
@@ -70,20 +74,19 @@ export class PlayerView {
             }
         });
 
-        // This is like telling the computer to listen for when the player presses a key on the keyboard.
+        // listens for key presses and calls handleNameInput to add or delete keys
         window.addEventListener('keydown', (e) => {
-            // If the player is typing their name...
+            // If the player is typing their name
             if (this.isEditingName) {
-                // ...we tell the computer to handle the key that was pressed.
+                // we tell the computer to handle the key that was pressed.
                 this.handleNameInput(e);
             }
         });
     }
 
-    /**
-     * This function draws everything on the screen.
-     * It's like erasing the clear sheet and drawing everything again to show what's new.
-     */
+
+    // redraws everything on the screen
+    //we do this to show any updates the user made like picking color or typing letter
     public render() {
         // Erase everything on the layer.
         this.layer.destroyChildren();
@@ -93,49 +96,47 @@ export class PlayerView {
         this.layer.batchDraw();
     }
 
+
     /**
      * This function updates the ship image when the player picks a new color.
      * @param color The new ship color to show.
     */
-    /**
-     * This function updates the ship image when the player picks a new color.
-     * @param color The new ship color to show.
-    */
+    // maps a color to a ship image
     public updateShipImage(color: string) {
         // We find the ship image on the screen.
         const shipImage = this.layer.findOne('.shipImage') as Konva.Image;
         // If we can't find the ship image, we stop.
         if (!shipImage) return;
 
-        // We figure out which picture to use based on the color the player picked.
-        let shipImageSrc = '/ship(1).png'; // This is the default picture.
+        // depending the color the user picked we set the ship image to the right picture
+        let shipImageSrc = '/ship(1).png'; // Default ship picture.
         if (color === 'green') {
-            shipImageSrc = '/ship(4).png'; // If the player picked green, we use the green ship picture.
+            shipImageSrc = '/ship(4).png'; 
         } else if (color === 'blue') {
-            shipImageSrc = '/ship(5).png'; // If the player picked blue, we use the blue ship picture.
+            shipImageSrc = '/ship(5).png'; 
         } else if (color === 'yellow') {
-            shipImageSrc = '/ship(6).png'; // If the player picked yellow, we use the yellow ship picture.
+            shipImageSrc = '/ship(6).png'; 
         } else if (color === 'white') {
-            shipImageSrc = '/ship(1).png'; // If the player picked white, we use the default ship picture.
+            shipImageSrc = '/ship(1).png'; 
         }
 
-        // We create a new image object. creates all the images can ignore error 
-        // about the ship / avater iamge
+        // we create an new image object
         const imageObj = new Image();
-        // We tell the computer what to do when the picture is ready.
+        // when the image loads change the ship image on the screen
         imageObj.onload = () => {
-            // When the picture is ready, we put it on the screen.
+            // set the ship image to the new picture
             shipImage.image(imageObj);
-            // We tell the screen to hurry up and show the new drawings.
+            // draws it fast on screen
             this.layer.batchDraw();
         };
-        // We tell the computer where to find the picture.
+        // where to get the picture from the above if statements
         imageObj.src = shipImageSrc;
     }
-        
+        // this function goes thru the ship color circles and adds gold border to the selected color
         public highlightSelectedColor(selectedColor: string) {
+            //find all konva circles that are labeled shipColor
             const circles = this.layer.find('.shipColor') as Konva.Circle[];
-
+            // loop thru circles and add gold border to selected color
             circles.forEach((circle) => {
                 const color = circle.fill();
                 if (color === selectedColor) {
@@ -153,20 +154,20 @@ export class PlayerView {
 
     /**
      * This is where we draw all the shapes and words on the screen.
+     * and the tan background 
      */
     private draw() {
-        // We draw a big rectangle to look like an old paper scroll.
+
         const background = new Konva.Rect({
             x: 0,
             y: 0,
             width: this.stage.width(),
             height: this.stage.height(),
             fill: '#D2B48C', // A tan color, like old paper.
-            cornerRadius: 0, // No corner radius for a full-screen background
+            cornerRadius: 0, 
         });
         this.layer.add(background);
 
-        // --- Here we make all the things you see on the screen ---
 
         // This is the title at the top of the screen.
         const title = new Konva.Text({
@@ -192,7 +193,7 @@ export class PlayerView {
         });
         this.layer.add(captainNameLabel);
 
-        // This is the box where you can type your name.
+        // This is the white box where you can type your name. 
         const nameInputRect = new Konva.Rect({
             x: 50,
             y: 110,
@@ -207,9 +208,11 @@ export class PlayerView {
         this.layer.add(nameInputRect);
 
         // This is the text that will show what the player is typing.
+        // new konva.Text to show the typed name
         this.nameInputText = new Konva.Text({
             x: 60,
             y: 120,
+            //gets name from the model
             text: this.model.getPlayerName(),
             fontSize: 18,
             fontFamily: 'Pirata One',
@@ -222,11 +225,11 @@ export class PlayerView {
             points: [60, 115, 60, 145],
             stroke: 'black',
             strokeWidth: 1,
-            visible: false, // We make it invisible at first.
+            visible: false, // make it invisible at first.
         });
         this.layer.add(this.nameInputCursor);
 
-        // We tell the little blinking line to start blinking.
+        //  tell the little blinking line to start blinking.
         this.startCursorAnimation();
 
         // This is the label that says "SHIP COLOR".
@@ -259,7 +262,7 @@ export class PlayerView {
                 y: 280,
                 radius: 15,
                 fill: color,
-                // If this is the color you picked, we draw a gold border around it.
+                // if this the color user chose draw a gold border around it.
                 stroke: color === this.model.getShipColor() ? 'gold' : 'black',
                 strokeWidth: color === this.model.getShipColor() ? 4 : 2,
                 name: 'shipColor'
@@ -280,7 +283,7 @@ export class PlayerView {
         });
         this.layer.add(avatarLabel);
 
-        // This is the box for the male avatar.
+        // This is the images for the male avatar
         Konva.Image.fromURL('/boypirate.png', (maleAvatar) => {
             maleAvatar.setAttrs({
                 x: this.stage.width() / 2 - 120,
@@ -304,7 +307,7 @@ export class PlayerView {
         });
         this.layer.add(maleText);
 
-        // This is the box for the female avatar.
+        // This is image for the female avatar.
         Konva.Image.fromURL('/girlpirate.png', (femaleAvatar) => {
             femaleAvatar.setAttrs({
                 x: this.stage.width() / 2 + 20,
@@ -339,7 +342,7 @@ export class PlayerView {
             listening: true,
         });
 
-        // We give the button a brown background and a shadow to make it look cool.
+        // customziing the button 
         const startTag = new Konva.Tag({
             fill: '#8B4513',
             lineJoin: 'round',
@@ -366,30 +369,30 @@ export class PlayerView {
         // Bring the button to the top so it receives pointer events
         startButton.moveToTop();
 
-        // Attach click handler directly here for reliability
+        // Attach click handler here to ensure it's set after the button and can use it
         const startGameHandler = () => {
             console.log('Start Game button clicked!');
             if (this._startGameHandler) this._startGameHandler();
         };
+        // makes it so anywhere they click on the button it works
         startTag.on('click', startGameHandler);
         startText.on('click', startGameHandler);
         startButton.on('click', startGameHandler);
-
-        // The screen doesn't do anything when you click the button.
+        
         // It waits for the Controller to tell it what to do.
     }
 
     // This function is like a little helper that takes care of the player typing their name.
     private handleNameInput(e: KeyboardEvent) {
-        // If the player presses the backspace key...
+        // If the player presses the backspace key delete
         if (e.key === 'Backspace') {
             // ...we get the text that is currently in the name box.
             const currentText = this.nameInputText.text();
             // We take away the last letter.
             this.nameInputText.text(currentText.slice(0, -1));
         } else if (e.key.length === 1) {
-            // If the player presses any other key that is just one letter...
-            // ...we add that letter to the end of the name.
+            // If the player presses any other key that is just one letter
+            //  add that letter to the end of the name.
             this.nameInputText.text(this.nameInputText.text() + e.key);
         }
         // We move the little blinking line to the end of the name.
@@ -427,7 +430,7 @@ export class PlayerView {
         return this.nameInputText.text();
     }
 
-    // --- These functions are for the Controller to use ---
+    // These functions are for the Controller to use
 
     /**
      * This tells the screen what to do when you click on a ship color.
@@ -435,8 +438,11 @@ export class PlayerView {
      */
     public ShipColorSelection(handler: (color: string) => void) {
         this.layer.on('click', (e) => {
+            // If the player clicked on a ship color circle
             if ((e.target as Konva.Node).name() === 'shipColor') {
+                // We get the color of the ship they clicked on
                 const color = (e.target as Konva.Node).getAttr('fill');
+                // calls the handler function in the controller with the selected color
                 handler(color);
             }
         });
@@ -448,15 +454,13 @@ export class PlayerView {
      * @param handler This is the function the Controller gives us to run.
      */
     private _startGameHandler?: () => void;
+     //store the start game handler function so the start button can use it
     public StartGame(handler: () => void) {
         // Store the handler for use in the click event
         this._startGameHandler = handler;
     }
 
-    /**
-     * This tells the screen what to do when you click on an avatar box.
-     * @param handler This is the function the Controller gives us to run.
-     */
+    
     /**
      * Sets up click handlers for avatar images and highlights the selected avatar.
      * @param handler Function to call with the selected avatar type ('male' or 'female').
@@ -464,9 +468,12 @@ export class PlayerView {
     public AvatarSelection(handler: (avatar: string) => void) {
         // Wait for images to be loaded (Konva.Image.fromURL is async)
         setTimeout(() => {
+            // Find all avatar images and set up click handlers
             this.layer.find('Image').forEach(img => {
+                // only set up handlers for avatar images
                 if (img.getAttr('name') === 'avatar') {
                     img.off('click'); // Remove previous click listeners to avoid stacking
+                    // add new click listener that calls the handler with the avatar type
                     img.on('click', () => {
                         const avatarType = img.getAttr('avatarType');
                         this.model.setAvatar(avatarType); // update model immediately
