@@ -366,7 +366,7 @@ export class PlayerView {
         });
         startButton.add(startText);
         this.layer.add(startButton);
-        // Bring the button to the top so it receives pointer events
+        // Bring the button to the top so it receives mouse click events
         startButton.moveToTop();
 
         // Attach click handler here to ensure it's set after the button and can use it
@@ -386,7 +386,7 @@ export class PlayerView {
     private handleNameInput(e: KeyboardEvent) {
         // If the player presses the backspace key delete
         if (e.key === 'Backspace') {
-            // ...we get the text that is currently in the name box.
+            // we get the text that is currently in the name box.
             const currentText = this.nameInputText.text();
             // We take away the last letter.
             this.nameInputText.text(currentText.slice(0, -1));
@@ -494,10 +494,13 @@ export class PlayerView {
     public highlightSelectedAvatar(selectedAvatar: string) {
         this.layer.find('Image').forEach(img => {
             if (img.getAttr('name') === 'avatar') {
+                // add border to selected avatar
                 if (img.getAttr('avatarType') === selectedAvatar) {
                     img.setAttr('stroke', 'gold');
                     img.setAttr('strokeWidth', 6);
-                } else {
+                }
+                // remove border from non-selected avatars 
+                else {
                     img.setAttr('stroke', null);
                     img.setAttr('strokeWidth', 0);
                 }
