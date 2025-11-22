@@ -75,6 +75,7 @@ export class PlayerView {
         });
 
         // listens for key presses and calls handleNameInput to add or delete keys
+        // saves the name as u type 
         window.addEventListener('keydown', (e) => {
             // If the player is typing their name
             if (this.isEditingName) {
