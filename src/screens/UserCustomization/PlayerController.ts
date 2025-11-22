@@ -71,7 +71,7 @@ export class PlayerController {
   private handleAvatarSelection = (avatar: string) => {
     // saves the avatar that we clicked
     this.model.setAvatar(avatar);
-    // tells the view to highlight the selected avatar
+    // tells the view to highlight the selected avatar / gold border
     this.view.highlightSelectedAvatar(avatar);
   };
 
