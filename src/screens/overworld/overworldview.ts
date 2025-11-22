@@ -171,6 +171,12 @@ export class OverworldView {
 		}
 	}
 
+	//sabella code for event handler
+	private onIslandClick?: (islandId: string) => void;
+	public setIslandClickHandler(handler: (islandId: string) => void) {
+		this.onIslandClick = handler;
+	}
+
 	/**
 	 * addIsland: loads and displays island1.png on the overworld screen.
 	 */
@@ -184,6 +190,13 @@ export class OverworldView {
 				image: imageObj1,
 				width: 200, // Make it a reasonable size
 				height: 200,
+			});
+			//sabella implement main game in overworld
+			island1.setAttr('islandID', 'island1');
+			island1.on('click', () => {  //event listener
+				if (this.onIslandClick) {                               //make island clickable
+					this.onIslandClick('island1');
+				}
 			});
 			this.layer.add(island1);
 			this.layer.batchDraw();
@@ -206,6 +219,12 @@ export class OverworldView {
 				offsetX: 75, // Center the rotation around the middle of the island (width/2)
 				offsetY: 75, // Center the rotation around the middle of the island (height/2)
 			});
+			island2.setAttr('islandID', 'island2');
+			island2.on('click', () => {  //event listener
+				if (this.onIslandClick) {                               //make island clickable
+					this.onIslandClick('island2');
+				}
+			});
 			this.layer.add(island2);
 			this.layer.batchDraw();
 		};
@@ -218,14 +237,20 @@ export class OverworldView {
 		const imageObj3 = new window.Image();
 		imageObj3.onload = () => {
 			const island3 = new Konva.Image({
-				x: 280, 
-				y: 120, 
+				x: 280,
+				y: 120,
 				image: imageObj3,
 				width: 120, // Make it smaller
 				height: 120,
 				rotation: -25, // Rotate 25 degrees counter-clockwise
 				offsetX: 60, // Center the rotation around the middle of the island (width/2)
 				offsetY: 60, // Center the rotation around the middle of the island (height/2)
+			});
+			island3.setAttr('islandID', 'island3');
+			island3.on('click', () => {  //event listener
+				if (this.onIslandClick) {                               //make island clickable
+					this.onIslandClick('island3');
+				}
 			});
 			this.layer.add(island3);
 			this.layer.batchDraw();
@@ -240,13 +265,19 @@ export class OverworldView {
 		imageObj4.onload = () => {
 			const island4 = new Konva.Image({
 				x: 450,
-				y: 430, 
+				y: 430,
 				image: imageObj4,
-				width: 200, 
+				width: 200,
 				height: 200,
 				rotation: 55, // Rotate 75 degrees clockwise
 				offsetX: 50, // Center the rotation around the middle of the island (width/2)
 				offsetY: 50, // Center the rotation around the middle of the island (height/2)
+			});
+			island4.setAttr('islandID', 'island4');
+			island4.on('click', () => {  //event listener
+				if (this.onIslandClick) {                               //make island clickable
+					this.onIslandClick('island4');
+				}
 			});
 			this.layer.add(island4);
 			this.layer.batchDraw();
@@ -268,6 +299,12 @@ export class OverworldView {
 				rotation: -15, // Slight counter-clockwise rotation
 				offsetX: 65, // Center the rotation around the middle of the island (width/2)
 				offsetY: 65, // Center the rotation around the middle of the island (height/2)
+			});
+			island5.setAttr('islandID', 'island5');
+			island5.on('click', () => {  //event listener
+				if (this.onIslandClick) {                               //make island clickable
+					this.onIslandClick('island5');
+				}
 			});
 			this.layer.add(island5);
 			this.layer.batchDraw();
