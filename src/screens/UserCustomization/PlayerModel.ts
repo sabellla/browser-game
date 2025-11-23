@@ -11,7 +11,7 @@ export class PlayerModel {
 
     this.shipColor = "";
 
-    this.avatar = "pirate"; //default value doesnt matter
+    this.avatar = ""; //default value doesnt matter
   }
 
   // this function saves whatever name you type in
