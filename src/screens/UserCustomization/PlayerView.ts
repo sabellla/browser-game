@@ -53,6 +53,7 @@ export class PlayerView {
          * listens for clicks on the stage.
          * if you clicks on the name box, sets editingname to true
          * if you clicks anywhere else, sets editingname to false
+         *  we put here so we can make the view interactive aso soon as its created
          */
         this.stage.on('click', (e) => {
             // If the player clicks on the name box
