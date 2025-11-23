@@ -59,7 +59,7 @@ export class PlayerView {
         this.stage.on('click', (e) => {
             // If the player clicks on the name box
             if ((e.target as Konva.Node).getAttr('name') === 'nameInputRect') {
-                // ...we tell the computer that the player is typing their name.
+                // we tell the computer that the player is typing their name.
                 this.isEditingName = true;
                 // We make the little blinking line appear.
                 this.nameInputCursor.visible(true);
