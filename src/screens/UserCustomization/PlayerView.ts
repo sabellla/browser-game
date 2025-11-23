@@ -25,7 +25,8 @@ export class PlayerView {
 
     /**
      * This is a special function that runs when we first create our PlayerView screen.
-     * @param containerId This is the name of the box in our webpage where the game will go.
+     * @param containerId this is the id of the HTML element where we will put our game screen.
+     *  need by konva
      * @param model This is our box of information (PlayerModel).
      */
     constructor(containerId: string, model: PlayerModel) {
@@ -53,7 +54,7 @@ export class PlayerView {
          * listens for clicks on the stage.
          * if you clicks on the name box, sets editingname to true
          * if you clicks anywhere else, sets editingname to false
-         *  we put here so we can make the view interactive aso soon as its created
+         *  put here so we can make the view interactive aso soon as its created
          */
         this.stage.on('click', (e) => {
             // If the player clicks on the name box
