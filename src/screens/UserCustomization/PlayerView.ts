@@ -66,8 +66,8 @@ export class PlayerView {
                 // We tell the screen to hurry up and show the new drawings.
                 this.layer.batchDraw();
             } else {
-                // If the player clicks anywhere else...
-                // ...we tell the computer that the player is not typing their name anymore.
+                // If the player clicks anywhere else
+                // we tell the computer that the player is not typing their name anymore.
                 this.isEditingName = false;
                 // We make the little blinking line disappear.
                 this.nameInputCursor.visible(false);
