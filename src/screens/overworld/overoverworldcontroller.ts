@@ -73,10 +73,31 @@ export class OverworldController {
 		const problem = getQuestionForIsland(island);
 		this.quizOverlay.mount(problem, (result) => {
 			if (result === "success") {
-				this.model.moveShipToPosition(island.x, island.y);
+				// Move ship to dock next to the island
+				this.model.moveShipToIsland(island);
+				// Update the view to show the new ship position
+				this.view.setShipPosition(this.model.getShipPosition());
+				
+				// Add success feedback
+				console.log(`⚓ Ship successfully docked at ${island.id}!`);
+				
+				// Optional: Add visual celebration effect
+				this.celebrateSuccess(island);
+			} else if (result === "exit") {
+				console.log(`🚢 Ship decided not to visit ${island.id}`);
 			}
 		});
 
+	}
+
+	/**
+	 * Add a brief celebration effect when player successfully solves a problem
+	 */
+	private celebrateSuccess(island: { id: string; x: number; y: number; equation: string; }): void {
+		// Simple console celebration - could be enhanced with visual effects later
+		setTimeout(() => {
+			console.log(`🎉 Welcome to ${island.id}! Problem solved successfully!`);
+		}, 500);
 	}
 
 

@@ -181,31 +181,6 @@ export class OverworldView {
 	 * addIsland: loads and displays island1.png on the overworld screen.
 	 */
 	private addIsland(): void {
-		// First island - upper right area
-		const imageObj1 = new window.Image();
-		imageObj1.onload = () => {
-			const island1 = new Konva.Image({
-				x: 500, // Position on the right side of the screen
-				y: 200, // Position it in the upper-middle area
-				image: imageObj1,
-				width: 200, // Make it a reasonable size
-				height: 200,
-			});
-			//sabella implement main game in overworld
-			island1.setAttr('islandID', 'island1');
-			island1.on('click', () => {  //event listener
-				if (this.onIslandClick) {                               //make island clickable
-					this.onIslandClick('island1');
-				}
-			});
-			this.layer.add(island1);
-			this.layer.batchDraw();
-		};
-		imageObj1.onerror = (err) => {
-			console.error('Failed to load first island1.png:', err);
-		};
-		imageObj1.src = '/island1.png';
-
 		// Second island - lower left area
 		const imageObj2 = new window.Image();
 		imageObj2.onload = () => {
@@ -313,6 +288,60 @@ export class OverworldView {
 			console.error('Failed to load fifth island1.png:', err);
 		};
 		imageObj5.src = '/island1.png';
+
+		// Sixth island - right area of the screen
+		const imageObj6 = new window.Image();
+		imageObj6.onload = () => {
+			const island6 = new Konva.Image({
+				x: 600, // Position on the right side of the screen
+				y: 150, // Position it in the upper-right area
+				image: imageObj6,
+				width: 140, // Medium size
+				height: 140,
+				rotation: 20, // Slight clockwise rotation
+				offsetX: 70, // Center the rotation around the middle of the island (width/2)
+				offsetY: 70, // Center the rotation around the middle of the island (height/2)
+			});
+			island6.setAttr('islandID', 'island6');
+			island6.on('click', () => {  //event listener
+				if (this.onIslandClick) {                               //make island clickable
+					this.onIslandClick('island6');
+				}
+			});
+			this.layer.add(island6);
+			this.layer.batchDraw();
+		};
+		imageObj6.onerror = (err) => {
+			console.error('Failed to load sixth island1.png:', err);
+		};
+		imageObj6.src = '/island1.png';
+
+		// Seventh island - below island6 in right area
+		const imageObj7 = new window.Image();
+		imageObj7.onload = () => {
+			const island7 = new Konva.Image({
+				x: 620, // Position slightly right of island6
+				y: 380, // Position further below island6 (island6 is at y=150)
+				image: imageObj7,
+				width: 120, // Slightly smaller than island6
+				height: 120,
+				rotation: -30, // Counter-clockwise rotation for variety
+				offsetX: 60, // Center the rotation around the middle of the island (width/2)
+				offsetY: 60, // Center the rotation around the middle of the island (height/2)
+			});
+			island7.setAttr('islandID', 'island7');
+			island7.on('click', () => {  //event listener
+				if (this.onIslandClick) {                               //make island clickable
+					this.onIslandClick('island7');
+				}
+			});
+			this.layer.add(island7);
+			this.layer.batchDraw();
+		};
+		imageObj7.onerror = (err) => {
+			console.error('Failed to load seventh island1.png:', err);
+		};
+		imageObj7.src = '/island1.png';
 	}
 
 

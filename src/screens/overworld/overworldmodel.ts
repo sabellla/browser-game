@@ -14,8 +14,6 @@ export class OverworldModel {
         // Set up how big the sea area is
         this.seaWidth = 800;
         this.seaHeight = 600;
-        
-
     }
 
     /**
@@ -76,11 +74,12 @@ export class OverworldModel {
     //sabella adding code to implement main game in overworld
     // Islands data
     private islands = [
-        { id: 'island1', x: 500, y: 200, equation: 'equation1'},  //placeholder  for now
         { id: 'island2', x: 100, y: 400, equation: 'equation2'},    //questions will be linked to each island
         { id: 'island3', x: 280, y: 120, equation: 'equation3'},
         { id: 'island4', x: 450, y: 430, equation: 'equation4'},
         { id: 'island5', x: 400, y: 300, equation: 'equation5'},
+        { id: 'island6', x: 600, y: 150, equation: 'equation6'},    //new island in right area;
+        { id: 'island7', x: 620, y: 380, equation: 'equation7'},    //island below island6
     ];
     public getIsland(id: string) {
         return this.islands.find(i => i.id === id);
@@ -92,6 +91,22 @@ export class OverworldModel {
     public moveShipToPosition(x: number, y: number): void {
         this.shipPosition.x = x;
         this.shipPosition.y = y;
+    }
+
+    /**
+     * Moves the ship to a safe position next to the specified island
+     * Calculates proper positioning to avoid intersecting with the island
+     * @param island - The island object to dock next to
+     */
+    public moveShipToIsland(island: { id: string; x: number; y: number; equation: string; }): void {
+        // Position ship closer to the island and more to the right
+        const DOCK_OFFSET = 70; // Reduced distance from island edge (was 60)
+        
+        // Place ship closer to the right side of the island
+        const dockX = Math.max(20, island.x - DOCK_OFFSET);
+        const dockY = island.y + 5; // Slightly below island center
+        
+        this.moveShipToPosition(dockX, dockY);
     }
 
 }

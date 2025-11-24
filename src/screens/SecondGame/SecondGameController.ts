@@ -73,7 +73,7 @@ export class SecondGameController {
   private run(reroll = false, nextRegionId?: string) {
     if (nextRegionId) {
       this.currentRegion = this.REGION_BY_ID[nextRegionId];
-      // ❌ DO NOT increment here anymore
+      // DO NOT increment here anymore
     } else if (reroll || !this.currentRegion) {
       this.currentRegion = REGIONS[Math.floor(Math.random() * REGIONS.length)];
       this.currentIndex = 1;
