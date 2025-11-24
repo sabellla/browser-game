@@ -25,8 +25,7 @@ export class PlayerView {
 
     /**
      * This is a special function that runs when we first create our PlayerView screen.
-     * @param containerId this is the id of the HTML element where we will put our game screen.
-     *  need by konva
+     * @param containerId konva needs to know which html element to put the canvas in
      * @param model This is our box of information (PlayerModel).
      */
     constructor(containerId: string, model: PlayerModel) {
@@ -54,20 +53,20 @@ export class PlayerView {
          * listens for clicks on the stage.
          * if you clicks on the name box, sets editingname to true
          * if you clicks anywhere else, sets editingname to false
-         *  put here so we can make the view interactive aso soon as its created
+         *  we put here so we can make the view interactive aso soon as its created
          */
         this.stage.on('click', (e) => {
             // If the player clicks on the name box
             if ((e.target as Konva.Node).getAttr('name') === 'nameInputRect') {
-                // we tell the computer that the player is typing their name.
+                // ...we tell the computer that the player is typing their name.
                 this.isEditingName = true;
                 // We make the little blinking line appear.
                 this.nameInputCursor.visible(true);
                 // We tell the screen to hurry up and show the new drawings.
                 this.layer.batchDraw();
             } else {
-                // If the player clicks anywhere else
-                // we tell the computer that the player is not typing their name anymore.
+                // If the player clicks anywhere else...
+                // ...we tell the computer that the player is not typing their name anymore.
                 this.isEditingName = false;
                 // We make the little blinking line disappear.
                 this.nameInputCursor.visible(false);
