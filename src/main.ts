@@ -128,8 +128,8 @@ function showUserCustomization() {
   customizationContainer.style.display = "block";
 
   const playerModel = new PlayerModel();
-  lastPlayerModel = playerModel; //saves chose ship
-
+  lastPlayerModel = playerModel; //saves models data for overworld use later
+  // Create the view and controller
   const playerView = new PlayerView(
     "user-customization-container",
     playerModel
