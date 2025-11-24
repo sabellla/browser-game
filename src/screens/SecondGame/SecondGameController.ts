@@ -86,19 +86,11 @@ export class SecondGameController {
     const ch = this.canvas.height;
 
     // fit-whole-map start (scale so full image fits canvas)
-    const cw = this.canvas.width,
-      ch = this.canvas.height;
     const fitScale = Math.min(cw / iw, ch / ih); // canvas px per image px
     const start = {
       cx: iw / 2,
       cy: ih / 2,
       scale: fitScale,
-    };
-
-    // target center in image pixels
-    const targetPx = {
-      x: (this.model.currentRegion.centerPct.x / 100) * iw,
-      y: (this.model.currentRegion.centerPct.y / 100) * ih,
     };
 
     const target = {
