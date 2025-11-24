@@ -1,4 +1,3 @@
-
 import Konva from 'konva';
 import { PlayerModel } from './PlayerModel';
 
