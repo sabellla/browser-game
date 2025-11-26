@@ -1,5 +1,5 @@
 // keeps track of ship position 
-type Island = {
+export type Island = {
     id: string;
     x: number;
     y: number;
@@ -105,6 +105,23 @@ export class OverworldModel {
     public moveShipToPosition(x: number, y: number): void {
         this.shipPosition.x = x;
         this.shipPosition.y = y;
+    }
+
+    /**
+     * Returns the island whose radius overlaps the provided ship position, if any.
+     * A small padding lets us trigger the encounter slightly before overlapping visuals.
+     */
+    public getIslandByPosition(
+        position: { x: number; y: number },
+        padding: number = 10
+    ): Island | undefined {
+        return this.islands.find((island) => {
+            const radius = island.radius ?? 60;
+            const dx = position.x - island.x;
+            const dy = position.y - island.y;
+            const distance = Math.hypot(dx, dy);
+            return distance <= radius + padding;
+        });
     }
 
     /**

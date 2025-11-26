@@ -190,6 +190,18 @@ export class OverworldView {
 				group.scale({ x: 0.9, y: 0.9 });
 			}
 
+			// Make flags feel interactive by mirroring the island click handler + cursor feedback.
+			group.setAttr('data-island-id', island.id);
+			group.on('mouseenter', () => {
+				this.stage?.container().style.setProperty('cursor', 'pointer');
+			});
+			group.on('mouseleave', () => {
+				this.stage?.container().style.setProperty('cursor', 'default');
+			});
+			group.on('click', () => {
+				this.onIslandClick?.(island.id);
+			});
+
 			this.islandMarkers.set(island.id, group);
 			this.layer.add(group);
 		}
