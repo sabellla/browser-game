@@ -17,11 +17,9 @@ export function createQuizOverlay() {
   card.style.width = "400px";
   root.appendChild(card);
 
-  let currentQuestion: LinearSystem;
   let currentOnNext: (res: string) => void;
 
   function mount(question: LinearSystem, onNext: (res: string) => void) {
-    currentQuestion = question;
     currentOnNext = onNext;
     card.innerHTML = "";
 

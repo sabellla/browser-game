@@ -25,7 +25,7 @@ export type Region = {
     };
   };
   
-  // Public asset paths
+  // ✅ Public asset paths
   // If the file is at: public/Mountains/___
   // Then the runtime URL is simply: "/Mountains/___"
   

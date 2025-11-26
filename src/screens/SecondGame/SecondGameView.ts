@@ -77,7 +77,7 @@ export class SecondGameView {
  }
 
 
- // FINAL MOUNTAIN SCREEN — PNG ONLY
+ // ✅ FINAL MOUNTAIN SCREEN — PNG ONLY
  async drawMountainCard(region: Region) {
    const { width: w, height: h } = this.canvas;
    const ctx = this.ctx;

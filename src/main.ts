@@ -4,10 +4,58 @@ import { OverworldView } from "./screens/overworld/overworldview";
 import { OverworldController } from "./screens/overworld/overoverworldcontroller";
 import { SecondGameController } from "./screens/SecondGame/SecondGameController"; // ⬅️ add
 
-
-
 import { MenuController } from "./screens/Menu/MenuController";
 import { FirstGameController } from "./screens/FirstGame/FirstGameController";
+// --- GLOBAL LAUNCH FUNCTION FOR RANDOM ENCOUNTERS ---
+// Ensure a lightweight launcher exists so overworld can call `window.launchFirstGame()` anytime.
+if (typeof window !== "undefined" && !(window as any).launchFirstGame) {
+  (window as any).launchFirstGame = function (
+    overridePlayerData?: { name?: string; shipColor?: string },
+    onComplete?: () => void
+  ) {
+    // Find or create the Konva container used for FirstGame
+    let container = document.getElementById(
+      "konva-container"
+    ) as HTMLDivElement | null;
+    if (!container) {
+      container = document.createElement("div");
+      container.id = "konva-container";
+      document.body.appendChild(container);
+    }
+
+    // Ensure container styling so visuals align
+    Object.assign(container.style, {
+      position: "relative",
+      width: "800px",
+      height: "600px",
+      margin: "0 auto",
+      padding: "0",
+      boxSizing: "border-box",
+      overflow: "hidden",
+      background: "transparent",
+    } as CSSStyleDeclaration);
+
+    // Clear any previous children so we get a fresh stage
+    while (container.firstChild) container.removeChild(container.firstChild);
+
+    // Prepare player data (fallbacks)
+    const pd = overridePlayerData || { name: "Captain", shipColor: "white" };
+
+    // Instantiate and start the FirstGameController
+    try {
+      const controller = new FirstGameController(
+        container as any,
+        pd as any,
+        onComplete
+      );
+      controller.start?.();
+      // Expose for debugging
+      (window as any)._firstGameController = controller;
+    } catch (err) {
+      console.error("launchFirstGame failed:", err);
+    }
+  };
+}
 import { PlayerModel } from "./screens/UserCustomization/PlayerModel";
 import { PlayerView } from "./screens/UserCustomization/PlayerView";
 import { PlayerController } from "./screens/UserCustomization/PlayerController";
@@ -50,7 +98,7 @@ document.body.appendChild(gameContainer);
 // Game state management
 let menuController: MenuController | null = null;
 let firstGameController: FirstGameController | null = null;
-let secondGameController: SecondGameController | null = null;                 // ⬅️ add next to other controllers
+let secondGameController: SecondGameController | null = null; // ⬅️ add next to other controllers
 let playerController: PlayerController | null = null;
 let instructionsController: HowtoplayController | null = null;
 // let game2InstructionsController: Game2InstructionsController | null = null; // removed, no such class
@@ -76,8 +124,8 @@ function initializeMenu() {
   menuController = new MenuController(
     canvas,
     showUserCustomization, // "Start Game"
-    showHowTo,             // "How To"
-    startSecondGame        // ✅ NEW: second minigame
+    showHowTo, // "How To"
+    startSecondGame // ✅ NEW: second minigame
   );
   menuController.start();
 }
@@ -85,19 +133,88 @@ function startSecondGame() {
   console.log("Starting Second Minigame…");
 
   // Clean up / hide other screens
-  if (menuController) { menuController.dispose(); menuController = null; }
-  if (instructionsController) { instructionsController.destroy?.(); instructionsController = null; }
-  if (playerController) { customizationContainer.style.display = "none"; playerController = null; }
+  if (menuController) {
+    menuController.dispose();
+    menuController = null;
+  }
+  if (instructionsController) {
+    instructionsController.destroy?.();
+    instructionsController = null;
+  }
+  if (playerController) {
+    customizationContainer.style.display = "none";
+    playerController = null;
+  }
   firstGameController = null;
 
-  // This minigame uses the main canvas (not the Konva div)
-  gameContainer.style.display = "none";
-  canvas.style.display = "block";
+  // Prefer to show second-game instructions inside the existing Konva container
+  // so the transition from FirstGame feels seamless. Fall back to `gameContainer`
+  // if the Konva container isn't available.
+  const konvaContainer =
+    document.getElementById("konva-container") ||
+    (function () {
+      // ensure gameContainer exists and use it
+      gameContainer.style.display = "block";
+      return gameContainer;
+    })();
 
-  // Restart controller fresh
-  secondGameController?.dispose?.();
-  secondGameController = new SecondGameController(canvas);
-  secondGameController.start();
+  // Hide the main canvas while instructions are shown in the Konva area
+  canvas.style.display = "none";
+  // Make sure konva container is visible
+  (konvaContainer as HTMLDivElement).style.display = "block";
+
+  // If the player has not yet viewed the island (second game) instructions,
+  // show them first. Remember that state in localStorage so we only show once.
+  const SECOND_INSTRUCTIONS_KEY =
+    "piratesLinearSeas_secondGameInstructionsViewed";
+  const hasViewedSecondInstructions =
+    localStorage.getItem(SECOND_INSTRUCTIONS_KEY) === "true";
+
+  function actuallyStartSecond() {
+    // After instructions or if already seen, start the SecondGameController.
+    // We will switch to the canvas for the second game as it currently expects a canvas.
+    (konvaContainer as HTMLElement).style.display = "none";
+    canvas.style.display = "block";
+
+    // Restart controller fresh
+    secondGameController?.dispose?.();
+    secondGameController = new SecondGameController(canvas);
+    secondGameController.start();
+
+    // (Optional) add a temporary back-to-menu hotkey while testing
+    window.addEventListener("keydown", onBackToMenuOnce, { once: true });
+    function onBackToMenuOnce(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        secondGameController?.dispose?.();
+        secondGameController = null;
+        initializeMenu();
+      }
+    }
+  }
+
+  if (!hasViewedSecondInstructions) {
+    // Mark as viewed so the instructions don't repeat in future sessions
+    localStorage.setItem(SECOND_INSTRUCTIONS_KEY, "true");
+
+    // Show island-specific instructions using HowtoplayController inside the Konva area.
+    (konvaContainer as HTMLDivElement).innerHTML = "";
+    instructionsController = new HowtoplayController(
+      konvaContainer as HTMLDivElement,
+      800,
+      600,
+      () => {
+        if (instructionsController) {
+          instructionsController.destroy();
+          instructionsController = null;
+        }
+        // After instructions complete, start the second game
+        actuallyStartSecond();
+      },
+      "second"
+    );
+  } else {
+    actuallyStartSecond();
+  }
 
   // (Optional) add a temporary back-to-menu hotkey while testing
   window.addEventListener("keydown", onBackToMenuOnce, { once: true });
@@ -110,11 +227,15 @@ function startSecondGame() {
   }
 }
 
+// Expose startSecondGame globally so other modules (overworld) can invoke it
+if (typeof window !== "undefined") {
+  (window as any).startSecondGame = startSecondGame;
+}
 
 // Show user customization screen this to save the ship they chose
 let lastPlayerModel: PlayerModel | null = null;
 function showUserCustomization() {
-  console.log('Showing user customization screen...');
+  console.log("Showing user customization screen...");
   if (menuController) {
     menuController.dispose();
     menuController = null;
@@ -128,8 +249,8 @@ function showUserCustomization() {
   customizationContainer.style.display = "block";
 
   const playerModel = new PlayerModel();
-  lastPlayerModel = playerModel; //saves models data for overworld use later
-  // Create the view and controller
+  lastPlayerModel = playerModel; //saves chose ship
+
   const playerView = new PlayerView(
     "user-customization-container",
     playerModel
@@ -184,7 +305,7 @@ function showInstructionsBeforeOverworld() {
 
 // Show the overworld after customization
 function showOverworld() {
-  console.log('Transitioning to overworld...');
+  console.log("Transitioning to overworld...");
   // Hide the customization and menu/game screens
   customizationContainer.style.display = "none";
   canvas.style.display = "none";
@@ -245,10 +366,13 @@ function startGame() {
   // ⚠️ IMPORTANT: FirstGame is NOT started here automatically!
   // Instead, we expose a launcher that the overworld or free-moving boat logic can call.
   // This keeps FirstGame decoupled from the start flow..
-  (window as any).launchFirstGame = (overridePlayerData?: {
-    name: string;
-    shipColor: string;
-  }) => {
+  (window as any).launchFirstGame = (
+    overridePlayerData?: {
+      name: string;
+      shipColor: string;
+    },
+    onComplete?: () => void
+  ) => {
     if (firstGameController) {
       console.warn("FirstGame already launched");
       return;
@@ -257,7 +381,11 @@ function startGame() {
     const dataToUse = overridePlayerData || playerData || undefined;
 
     // FirstGameController currently expects a single container argument.
-    firstGameController = new FirstGameController(firstGameContainer as any);
+    firstGameController = new FirstGameController(
+      firstGameContainer as any,
+      dataToUse as any,
+      onComplete
+    );
 
     // If we have player customization data, try to apply it (best-effort via any cast)
     if (dataToUse) {

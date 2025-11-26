@@ -2,90 +2,89 @@
 import { SecondGameView } from "./SecondGameView";
 import { REGIONS, type Region } from "./regions";
 import { createClimbingScreen } from "./climbing";
-import { generateSimplePuzzle } from "./quiz/puzzles";
-import { createQuizOverlay, type OverlayHandles } from "./quiz/overlay";
+
+// quiz imports (existing)
+import { PUZZLES } from "./quiz/puzzles";
+import { createQuizOverlay } from "./quiz/overlay";
 
 export class SecondGameController {
-  private progressRoot: HTMLDivElement | null = null;
-  private totalMountains = REGIONS.length;
-  private currentIndex = 1;
-
   private view: SecondGameView;
   private raf: number | null = null;
   private stage: "map" | "card" | "climbing" = "map";
   private currentRegion: Region | null = null;
 
+  // camera in image space
   private cam = { cx: 0, cy: 0, scale: 1 };
   private t0 = 0;
 
-  private overlay!: OverlayHandles;
-  private climbing = createClimbingScreen();
+  // quiz overlay + region lookup
+  private overlay = createQuizOverlay();
+  private REGION_BY_ID: Record<string, Region> = Object.fromEntries(
+    REGIONS.map((r) => [r.id, r])
+  );
+
+  // simple UI root for our extra button on top of the canvas (card screen)
   private uiRoot: HTMLDivElement | null = null;
 
-  private REGION_BY_ID = Object.fromEntries(
-    REGIONS.map(r => [r.id, r])
-  );
+  // new climbing screen
+  private climbing = createClimbingScreen();
 
   constructor(private canvas: HTMLCanvasElement) {
     this.view = new SecondGameView(canvas);
-    this.overlay = createQuizOverlay(this.canvas.parentElement!);
   }
 
-  // -------------------------------------------------------
   start() {
-    this.view.loadMap("/island.png", () => {
-      this.currentIndex = 1;
-      this.updateProgressBar();
-      this.run();
-    });
+    // load map image then kick off the selection + animation
+    this.view.loadMap("/island.png", () => this.run());
+    window.addEventListener("keydown", this.onKeyDown);
   }
 
-  // PROGRESS BAR -------------------------------------------------------
-  private ensureProgressRoot() {
-    if (this.progressRoot) return this.progressRoot;
-
-    const div = document.createElement("div");
-    div.style.position = "absolute";
-    div.style.top = "10px";
-    div.style.left = "50%";
-    div.style.transform = "translateX(-50%)";
-    div.style.background = "rgba(0,0,0,0.6)";
-    div.style.color = "white";
-    div.style.padding = "8px 16px";
-    div.style.borderRadius = "10px";
-    div.style.fontSize = "18px";
-    div.style.fontWeight = "bold";
-    div.style.zIndex = "9999";
-    div.style.pointerEvents = "none";
-
-    (this.canvas.parentElement || document.body).appendChild(div);
-    this.progressRoot = div;
-
-    return div;
+  dispose() {
+    if (this.raf) cancelAnimationFrame(this.raf);
+    window.removeEventListener("keydown", this.onKeyDown);
+    this.overlay.unmount();
+    this.climbing.unmount();
+    this.removeUi();
+    this.view.clear();
   }
 
-  private updateProgressBar() {
-    const root = this.ensureProgressRoot();
-    root.textContent = `Mountain ${this.currentIndex} / ${this.totalMountains}`;
-  }
+  // reroll on 'R', quick key to enter climbing from card = 'b'
+  private onKeyDown = (e: KeyboardEvent) => {
+    const k = e.key.toLowerCase();
+    if (k === "r") {
+      this.overlay.unmount();
+      this.climbing.unmount();
+      this.removeUi();
+      this.stage = "map";
+      this.run(true); // pick a fresh random region
+    }
+    if (k === "b" && this.stage === "card") {
+      this.goClimbing();
+    }
+  };
 
-  // -------------------------------------------------------
+  /**
+   * Animate camera to a region. If reroll = true, pick random.
+   * If nextRegionId is provided, go to that specific region.
+   */
   private run(reroll = false, nextRegionId?: string) {
+    // pick region
     if (nextRegionId) {
-      this.currentRegion = this.REGION_BY_ID[nextRegionId];
-      // DO NOT increment here anymore
+      const dest = this.REGION_BY_ID[nextRegionId];
+      if (dest) this.currentRegion = dest;
     } else if (reroll || !this.currentRegion) {
-      this.currentRegion = REGIONS[Math.floor(Math.random() * REGIONS.length)];
-      this.currentIndex = 1;
+      this.currentRegion =
+        REGIONS[Math.floor(Math.random() * REGIONS.length)];
     }
 
-    this.updateProgressBar();
+    if (!this.currentRegion) return;
 
+    // compute animation endpoints
     const { w: iw, h: ih } = this.view.imageSize;
-    const cw = this.canvas.width;
-    const ch = this.canvas.height;
 
     // fit-whole-map start (scale so full image fits canvas)
+    const cw = this.canvas.width,
+      ch = this.canvas.height;
     const fitScale = Math.min(cw / iw, ch / ih); // canvas px per image px
     const start = {
       cx: iw / 2,
@@ -93,12 +92,19 @@ export class SecondGameController {
       scale: fitScale,
     };
 
-    const target = {
-      cx: (this.currentRegion.centerPct.x / 100) * iw,
-      cy: (this.currentRegion.centerPct.y / 100) * ih,
-      scale: start.scale * this.currentRegion.zoom
+    // target center in image pixels
+    const targetPx = {
+      x: (this.currentRegion.centerPct.x / 100) * iw,
+      y: (this.currentRegion.centerPct.y / 100) * ih,
     };
 
+    const target = {
+      cx: targetPx.x,
+      cy: targetPx.y,
+      scale: fitScale * this.currentRegion.zoom,
+    };
+
+    // animate 1.2s with ease-in-out
     const D = 1200;
     const ease = (t: number) =>
       t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -109,15 +115,16 @@ export class SecondGameController {
       const t = Math.min(1, (now - this.t0) / D);
       const k = ease(t);
 
-      this.cam.cx = start.cx + (target.cx - start.cx) * k;
-      this.cam.cy = start.cy + (target.cy - start.cy) * k;
-      this.cam.scale = start.scale + (target.scale - start.scale) * k;
+      this.cam.cx = lerp(start.cx, target.cx, k);
+      this.cam.cy = lerp(start.cy, target.cy, k);
+      this.cam.scale = lerp(start.scale, target.scale, k);
 
       this.view.drawMap(this.cam);
 
       if (t < 1) {
         this.raf = requestAnimationFrame(step);
       } else {
+        // small hold then show card
         setTimeout(() => {
           this.stage = "card";
           this.showCard();
@@ -128,105 +135,67 @@ export class SecondGameController {
     this.raf = requestAnimationFrame(step);
   }
 
-  // -------------------------------------------------------
+  // ---- Card & Climbing flow -------------------------------------------------
+
+  // Show the PNG-only card and our extra button (no overlay here anymore).
   private async showCard() {
     if (!this.currentRegion) return;
-    await this.view.drawMountainCard(this.currentRegion);
-    this.renderCardExtras();
+
+    await this.view.drawMountainCard(this.currentRegion); // PNG only
+    this.renderCardExtras(); // "Open Climbing Screen" button
   }
 
-  // -------------------------------------------------------
-  private finishAndReturnHome() {
-    alert("🎉 You reached the top of all 8 mountains!");
-
-    this.overlay.unmount();
-    this.climbing.unmount();
-    this.stage = "map";
-
-    this.view.loadMap("/island.png", () => {
-      this.renderCardExtras();
-    });
-  }
-
-  // -------------------------------------------------------
+  // Enter the climbing screen; mount quiz overlay here so it appears only now.
   private goClimbing() {
     if (!this.currentRegion) return;
-  
     this.stage = "climbing";
     this.overlay.unmount();
     this.removeUi();
-  
-    // mount climbing screen ONCE
+
+    // mount climbing scene & back handler
     this.climbing.mount({ canvas: this.canvas, region: this.currentRegion });
     this.climbing.setOnBack(() => this.backToCard());
-  
-    // first puzzle
-    const puzzle = generateSimplePuzzle(this.currentRegion.id);
 
-    const handlePuzzle = () => {
-      this.currentIndex++;
-    
-      if (this.currentIndex > this.totalMountains) {
-        this.finishAndReturnHome();
-        return;
-      }
-    
-      const nextPuzzle = generateSimplePuzzle(this.currentRegion!.id);
-      this.overlay.mount(nextPuzzle, handlePuzzle, this.climbing);
-      this.updateProgressBar();
-    };
-    
-  
-    this.overlay.mount(
-      puzzle,
-      (nextId) => {
-        // ----- ✔ Increment progress -----
-        this.currentIndex++;
-  
-        // ----- ✔ End after 8 -----
-        if (this.currentIndex > this.totalMountains) {
-          this.finishAndReturnHome();
-          return;
-        }
-  
-        // ----- ✔ Load next puzzle (no map changes) -----
-        const nextPuzzle = generateSimplePuzzle(this.currentRegion!.id);
-        this.overlay.mount(puzzle, handlePuzzle, this.climbing);
-        this.updateProgressBar();
-      },
-      this.climbing
-    );
+    // If there is a puzzle for this region, mount it now
+    const rid = this.currentRegion.id;
+    const puzzle = PUZZLES[rid];
+    if (puzzle) {
+      this.overlay.mount(puzzle, (nextRegionId: string) => {
+        this.overlay.unmount();
+        this.climbing.unmount();
+        this.removeUi();
+        this.stage = "map";
+        this.run(false, nextRegionId);
+      });
+    }
   }
-  
 
   private backToCard() {
     if (!this.currentRegion) return;
-
     this.overlay.unmount();
     this.climbing.unmount();
     this.stage = "card";
-
     this.view.drawMountainCard(this.currentRegion);
     this.renderCardExtras();
   }
 
-  // -------------------------------------------------------
+  // ---- Lightweight DOM overlay for the card button -------------------------
+
   private ensureUiRoot() {
     if (this.uiRoot) return this.uiRoot;
-
     const root = document.createElement("div");
     root.style.position = "absolute";
     root.style.inset = "0";
-
-    (this.canvas.parentElement || document.body).appendChild(root);
+    root.style.pointerEvents = "none"; // only children receive events
+    this.canvas.parentElement?.appendChild(root);
     this.uiRoot = root;
-
     return root;
   }
 
   private removeUi() {
-    if (this.uiRoot?.parentElement)
+    if (this.uiRoot?.parentElement) {
       this.uiRoot.parentElement.removeChild(this.uiRoot);
+    }
     this.uiRoot = null;
   }
 
@@ -234,14 +203,30 @@ export class SecondGameController {
     const root = this.ensureUiRoot();
     root.innerHTML = "";
 
-    const btn = document.createElement("button");
-    btn.textContent = "Open Climbing Screen";
-    btn.onclick = () => this.goClimbing();
-    btn.style.padding = "10px 14px";
-    btn.style.background = "#6b8df7";
-    btn.style.color = "white";
-    btn.style.borderRadius = "10px";
+    const box = document.createElement("div");
+    box.style.position = "absolute";
+    box.style.left = "50%";
+    box.style.bottom = "32px";
+    box.style.transform = "translateX(-50%)";
+    box.style.pointerEvents = "auto";
+    box.style.display = "flex";
+    box.style.gap = "12px";
 
-    root.appendChild(btn);
+    const climbBtn = document.createElement("button");
+    climbBtn.textContent = "Open Climbing Screen";
+    climbBtn.style.padding = "10px 14px";
+    climbBtn.style.border = "none";
+    climbBtn.style.borderRadius = "10px";
+    climbBtn.style.background = "#6b8df7";
+    climbBtn.style.color = "#fff";
+    climbBtn.style.fontWeight = "600";
+    climbBtn.onclick = () => this.goClimbing();
+
+    box.appendChild(climbBtn);
+    root.appendChild(box);
   }
+}
+
+function lerp(a: number, b: number, t: number) {
+  return a + (b - a) * t;
 }
