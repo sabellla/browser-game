@@ -11,3 +11,13 @@ export type LinearPuzzle = {
     route: (solution: number[]) => string;
   };
   
+  export type LinearPuzzle = {
+    vars: string[];
+    A: number[][];
+    b: number[];
+    tol?: number;
+    route: (sol: number[]) => string;
+  
+    nextProblem: () => LinearPuzzle;   // <── ADD THIS
+  };
+  

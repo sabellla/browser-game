@@ -147,74 +147,14 @@ function startSecondGame() {
   }
   firstGameController = null;
 
-  // Prefer to show second-game instructions inside the existing Konva container
-  // so the transition from FirstGame feels seamless. Fall back to `gameContainer`
-  // if the Konva container isn't available.
-  const konvaContainer =
-    document.getElementById("konva-container") ||
-    (function () {
-      // ensure gameContainer exists and use it
-      gameContainer.style.display = "block";
-      return gameContainer;
-    })();
+  // This minigame uses the main canvas (not the Konva div)
+  gameContainer.style.display = "none";
+  canvas.style.display = "block";
 
-  // Hide the main canvas while instructions are shown in the Konva area
-  canvas.style.display = "none";
-  // Make sure konva container is visible
-  (konvaContainer as HTMLDivElement).style.display = "block";
-
-  // If the player has not yet viewed the island (second game) instructions,
-  // show them first. Remember that state in localStorage so we only show once.
-  const SECOND_INSTRUCTIONS_KEY =
-    "piratesLinearSeas_secondGameInstructionsViewed";
-  const hasViewedSecondInstructions =
-    localStorage.getItem(SECOND_INSTRUCTIONS_KEY) === "true";
-
-  function actuallyStartSecond() {
-    // After instructions or if already seen, start the SecondGameController.
-    // We will switch to the canvas for the second game as it currently expects a canvas.
-    (konvaContainer as HTMLElement).style.display = "none";
-    canvas.style.display = "block";
-
-    // Restart controller fresh
-    secondGameController?.dispose?.();
-    secondGameController = new SecondGameController(canvas);
-    secondGameController.start();
-
-    // (Optional) add a temporary back-to-menu hotkey while testing
-    window.addEventListener("keydown", onBackToMenuOnce, { once: true });
-    function onBackToMenuOnce(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        secondGameController?.dispose?.();
-        secondGameController = null;
-        initializeMenu();
-      }
-    }
-  }
-
-  if (!hasViewedSecondInstructions) {
-    // Mark as viewed so the instructions don't repeat in future sessions
-    localStorage.setItem(SECOND_INSTRUCTIONS_KEY, "true");
-
-    // Show island-specific instructions using HowtoplayController inside the Konva area.
-    (konvaContainer as HTMLDivElement).innerHTML = "";
-    instructionsController = new HowtoplayController(
-      konvaContainer as HTMLDivElement,
-      800,
-      600,
-      () => {
-        if (instructionsController) {
-          instructionsController.destroy();
-          instructionsController = null;
-        }
-        // After instructions complete, start the second game
-        actuallyStartSecond();
-      },
-      "second"
-    );
-  } else {
-    actuallyStartSecond();
-  }
+  // Restart controller fresh
+  secondGameController?.dispose?.();
+  secondGameController = new SecondGameController(canvas);
+  secondGameController.start();
 
   // (Optional) add a temporary back-to-menu hotkey while testing
   window.addEventListener("keydown", onBackToMenuOnce, { once: true });
