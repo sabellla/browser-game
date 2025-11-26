@@ -1,4 +1,13 @@
 // keeps track of ship position 
+type Island = {
+    id: string;
+    x: number;
+    y: number;
+    equation: string;
+    cleared: boolean;
+    radius?: number;
+};
+
 export class OverworldModel {
     // Stores the current x and y position of the player's ship
     private shipPosition: { x: number; y: number };
@@ -73,15 +82,20 @@ export class OverworldModel {
 
     //sabella adding code to implement main game in overworld
     // Islands data
-    private islands = [
-        { id: 'island2', x: 100, y: 400, equation: 'equation2'},    //questions will be linked to each island
-        { id: 'island3', x: 280, y: 120, equation: 'equation3'},
-        { id: 'island4', x: 450, y: 430, equation: 'equation4'},
-        { id: 'island5', x: 400, y: 300, equation: 'equation5'},
-        { id: 'island6', x: 600, y: 150, equation: 'equation6'},    //new island in right area;
-        { id: 'island7', x: 620, y: 380, equation: 'equation7'},    //island below island6
+    private islands: Island[] = [
+        { id: 'island2', x: 100, y: 400, equation: 'equation2', cleared: false, radius: 60 },
+        { id: 'island3', x: 280, y: 120, equation: 'equation3', cleared: false, radius: 60 },
+        { id: 'island4', x: 450, y: 430, equation: 'equation4', cleared: false, radius: 60 },
+        { id: 'island5', x: 400, y: 300, equation: 'equation5', cleared: false, radius: 60 },
+        { id: 'island6', x: 600, y: 150, equation: 'equation6', cleared: false, radius: 60 },
+        { id: 'island7', x: 620, y: 380, equation: 'equation7', cleared: false, radius: 60 },
     ];
-    public getIsland(id: string) {
+
+    public getIslands(): Island[] {
+        return this.islands.map((island) => ({ ...island }));
+    }
+
+    public getIsland(id: string): Island | undefined {
         return this.islands.find(i => i.id === id);
     }
     public getIslandPosition(id: string): { x: number; y: number } | null {
@@ -107,6 +121,13 @@ export class OverworldModel {
         const dockY = island.y + 5; // Slightly below island center
         
         this.moveShipToPosition(dockX, dockY);
+    }
+
+    public markIslandCleared(id: string): void {
+        const island = this.getIsland(id);
+        if (island) {
+            island.cleared = true;
+        }
     }
 
 }

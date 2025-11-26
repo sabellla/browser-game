@@ -28,11 +28,12 @@ export class OverworldController {
 		this.view.init(dims.width, dims.height, playerName);
 		// Draw the ship at its starting position
 		this.view.setShipPosition(this.model.getShipPosition());
+		this.view.showIslands?.(this.model.getIslands());
 
 		//Sabell set up island click handling
 		this.view.setIslandClickHandler((islandId) => {
 			const island = this.model.getIsland(islandId);
-			if (!island) return;
+			if (!island || island.cleared) return;
 			this.launchQuestion(island);
 		});
 
@@ -77,6 +78,8 @@ export class OverworldController {
 				this.model.moveShipToIsland(island);
 				// Update the view to show the new ship position
 				this.view.setShipPosition(this.model.getShipPosition());
+				this.model.markIslandCleared(island.id);
+				this.view.markIslandCleared?.(island.id);
 				
 				// Add success feedback
 				console.log(`⚓ Ship successfully docked at ${island.id}!`);
