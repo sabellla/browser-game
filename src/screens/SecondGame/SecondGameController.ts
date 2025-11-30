@@ -36,7 +36,8 @@ export class SecondGameController {
   constructor(private canvas: HTMLCanvasElement, config?: SecondGameConfig) {
     this.view = new SecondGameView(canvas);
     this.overlay = createQuizOverlay(this.canvas.parentElement!);
-    this.totalMountains = Math.max(1, config?.goalMountains ?? REGIONS.length);
+  const DEFAULT_REQUIRED_MOUNTAINS = 3;
+  this.totalMountains = Math.max(1, config?.goalMountains ?? DEFAULT_REQUIRED_MOUNTAINS);
     this.onComplete = config?.onComplete;
     this.showCompletionAlert = config?.showCompletionAlert ?? true;
   }

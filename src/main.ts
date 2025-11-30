@@ -447,7 +447,7 @@ function handleIslandBattleRequest(payload: { island: Island; trigger: "click" |
       gameContainer.innerHTML = "";
       gameContainer.style.display = "none";
       startSecondGame({
-        goalMountains: 1,
+        goalMountains: 3,
         showCompletionAlert: false,
         onComplete: () => finalizeIslandBattle(islandId),
       });

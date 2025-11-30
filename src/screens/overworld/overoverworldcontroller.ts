@@ -15,6 +15,7 @@ export class OverworldController {
 	private lastProximityIsland: string | null = null;
 	private postQuizHandler?: (payload: { island: Island; trigger: 'click' | 'proximity' }) => void;
 	private movementEnabled = false;
+	private movementListenerAttached = false;
 	private readonly keydownListener: (e: KeyboardEvent) => void;
 
 
@@ -44,13 +45,17 @@ export class OverworldController {
 
 		//Sabell set up island click handling (now handled above with battle hookup)
 
-		// Add WASD keyboard handling (remove any stale listener first to avoid duplicates)
-		window.removeEventListener('keydown', this.keydownListener);
-		window.addEventListener('keydown', this.keydownListener);
 	}
 
 	public setMovementEnabled(enabled: boolean) {
 		this.movementEnabled = enabled;
+		if (enabled && !this.movementListenerAttached) {
+			window.addEventListener('keydown', this.keydownListener);
+			this.movementListenerAttached = true;
+		} else if (!enabled && this.movementListenerAttached) {
+			window.removeEventListener('keydown', this.keydownListener);
+			this.movementListenerAttached = false;
+		}
 	}
 
 	private handleMovementKey(e: KeyboardEvent) {
@@ -130,7 +135,7 @@ export class OverworldController {
 	public completeIsland(id: string) {
 		this.model.markIslandCleared(id);
 		this.view.markIslandCleared?.(id);
-		console.log(`🏁 Island ${id} fully completed.`);
+		console.log(` Island ${id} fully completed.`);
 	}
 	private async launchQuestion(islandId: string, trigger: 'click' | 'proximity') {
 		const island = this.model.getIsland(islandId);
@@ -144,7 +149,7 @@ export class OverworldController {
 				this.view.setShipPosition(this.model.getShipPosition());
 				
 				// Add success feedback
-				console.log(`⚓ Ship successfully docked at ${island.id}!`);
+				console.log(` Ship successfully docked at ${island.id}!`);
 				
 				// Optional: Add visual celebration effect
 				this.celebrateSuccess(island);
@@ -154,7 +159,7 @@ export class OverworldController {
 					this.postQuizHandler({ island, trigger });
 				}
 			} else if (result === "exit") {
-				console.log(`🚢 Ship decided not to visit ${island.id}`);
+				console.log(` Ship decided not to visit ${island.id}`);
 			}
 		});
 
@@ -166,7 +171,7 @@ export class OverworldController {
 	private celebrateSuccess(island: { id: string; x: number; y: number; equation: string; }): void {
 		// Simple console celebration - could be enhanced with visual effects later
 		setTimeout(() => {
-			console.log(`🎉 Welcome to ${island.id}! Problem solved successfully!`);
+			console.log(` Welcome to ${island.id}! Problem solved successfully!`);
 		}, 500);
 	}
 
