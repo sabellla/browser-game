@@ -115,6 +115,12 @@ export class OverworldController {
 	) {
 		this.postQuizHandler = handler;
 	}
+
+	public completeIsland(id: string) {
+		this.model.markIslandCleared(id);
+		this.view.markIslandCleared?.(id);
+		console.log(`🏁 Island ${id} fully completed.`);
+	}
 	private async launchQuestion(islandId: string, trigger: 'click' | 'proximity') {
 		const island = this.model.getIsland(islandId);
 		if (!island) return;
@@ -125,8 +131,6 @@ export class OverworldController {
 				this.model.moveShipToIsland(island);
 				// Update the view to show the new ship position
 				this.view.setShipPosition(this.model.getShipPosition());
-				this.model.markIslandCleared(island.id);
-				this.view.markIslandCleared?.(island.id);
 				
 				// Add success feedback
 				console.log(`⚓ Ship successfully docked at ${island.id}!`);

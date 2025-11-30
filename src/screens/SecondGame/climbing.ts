@@ -23,7 +23,6 @@ export function createClimbingScreen(): ClimbingHandles {
   let pirateY = 0;
   let targetY = 0;
   let pirateOpacity = 1;
-  let animating = false;
 
   function draw(region?: Region) {
     if (!canvas) return;
@@ -116,8 +115,7 @@ export function createClimbingScreen(): ClimbingHandles {
     // Reset pirate at bottom
     pirateY = canvas.height - 200;
     targetY = pirateY;
-    pirateOpacity = 1;
-    animating = false;
+  pirateOpacity = 1;
 
     draw(opts.region);
     renderUi();
@@ -137,8 +135,7 @@ export function createClimbingScreen(): ClimbingHandles {
   function glideFadeReset(callback: () => void) {
     if (!canvas) return;
 
-    targetY = 40;
-    animating = true;
+  targetY = 40;
 
     const step = () => {
       if (!canvas) return;

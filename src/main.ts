@@ -133,7 +133,13 @@ function initializeMenu() {
   );
   menuController.start();
 }
-function startSecondGame() {
+type SecondGameStartOptions = {
+  goalMountains?: number;
+  showCompletionAlert?: boolean;
+  onComplete?: () => void;
+};
+
+function startSecondGame(options?: SecondGameStartOptions) {
   console.log("Starting Second Minigame…");
 
   // Clean up / hide other screens
@@ -157,16 +163,26 @@ function startSecondGame() {
 
   // Restart controller fresh
   secondGameController?.dispose?.();
-  secondGameController = new SecondGameController(canvas);
+  secondGameController = new SecondGameController(canvas, {
+    goalMountains: options?.goalMountains,
+    showCompletionAlert: options?.showCompletionAlert,
+    onComplete: () => {
+      secondGameController?.dispose?.();
+      secondGameController = null;
+      options?.onComplete?.();
+    },
+  });
   secondGameController.start();
 
   // (Optional) add a temporary back-to-menu hotkey while testing
-  window.addEventListener("keydown", onBackToMenuOnce, { once: true });
-  function onBackToMenuOnce(e: KeyboardEvent) {
-    if (e.key === "Escape") {
-      secondGameController?.dispose?.();
-      secondGameController = null;
-      initializeMenu();
+  if (!options?.onComplete) {
+    window.addEventListener("keydown", onBackToMenuOnce, { once: true });
+    function onBackToMenuOnce(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        secondGameController?.dispose?.();
+        secondGameController = null;
+        initializeMenu();
+      }
     }
   }
 }
@@ -403,6 +419,7 @@ function handleIslandBattleRequest(payload: { island: Island; trigger: "click" |
   }
 
   isIslandBattleInProgress = true;
+  const islandId = payload.island.id;
   const profile = derivePlayerProfile();
   playerData = profile;
   console.log(`Launching FirstGame from island ${payload.island.id} via ${payload.trigger}.`);
@@ -422,10 +439,22 @@ function handleIslandBattleRequest(payload: { island: Island; trigger: "click" |
 
     launch(profile, () => {
       firstGameController = null;
-      isIslandBattleInProgress = false;
-      showOverworld();
+      gameContainer.innerHTML = "";
+      gameContainer.style.display = "none";
+      startSecondGame({
+        goalMountains: 1,
+        showCompletionAlert: false,
+        onComplete: () => finalizeIslandBattle(islandId),
+      });
     });
   }, 75);
+}
+
+function finalizeIslandBattle(islandId: Island["id"]) {
+  console.log(`Island ${islandId} fully cleared after both mini-games.`);
+  isIslandBattleInProgress = false;
+  overworldController.completeIsland(islandId);
+  showOverworld();
 }
 
 // Show how to play function
