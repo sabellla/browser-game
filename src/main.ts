@@ -120,6 +120,7 @@ if (localStorage.getItem(INSTRUCTIONS_VIEWED_KEY) === "true") {
 
 // Initialize menu
 function initializeMenu() {
+  overworldController.setMovementEnabled(false);
   // Clean up any existing first game
   firstGameController = null;
   customizationContainer.style.display = "none";
@@ -141,6 +142,7 @@ type SecondGameStartOptions = {
 
 function startSecondGame(options?: SecondGameStartOptions) {
   console.log("Starting Second Minigame…");
+  overworldController.setMovementEnabled(false);
 
   // Clean up / hide other screens
   if (menuController) {
@@ -196,6 +198,7 @@ if (typeof window !== "undefined") {
 let lastPlayerModel: PlayerModel | null = null;
 function showUserCustomization() {
   console.log("Showing user customization screen...");
+  overworldController.setMovementEnabled(false);
   if (menuController) {
     menuController.dispose();
     menuController = null;
@@ -295,6 +298,7 @@ function showOverworld() {
     overworldView.setShipImage(shipImageSrc);
     overworldView.setPlayerName(resolvedName);
     playerData = { name: resolvedName, shipColor: resolvedColor };
+    overworldController.setMovementEnabled(true);
   }
 }
 
@@ -303,6 +307,7 @@ function showOverworld() {
 // It does NOT automatically start the FirstGame - that should be triggered by the overworld
 // or coworker's free-moving boat implementation when ready.
 function startGame() {
+  overworldController.setMovementEnabled(false);
   // Dispose customization screen and switch to first game
   if (playerController) {
     // This is to hide the customization container
@@ -460,6 +465,7 @@ function finalizeIslandBattle(islandId: Island["id"]) {
 // Show how to play function
 function showHowTo() {
   console.log("Showing how to play...");
+  overworldController.setMovementEnabled(false);
 
   // Mark that user viewed instructions via "How To" button from menu
   hasViewedInstructions = true;

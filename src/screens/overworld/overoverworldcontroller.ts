@@ -14,11 +14,14 @@ export class OverworldController {
 	// Tracks the last island that triggered a proximity encounter so we only fire once per visit.
 	private lastProximityIsland: string | null = null;
 	private postQuizHandler?: (payload: { island: Island; trigger: 'click' | 'proximity' }) => void;
+	private movementEnabled = false;
+	private readonly keydownListener: (e: KeyboardEvent) => void;
 
 
 	constructor(model: OverworldModel, view: OverworldView) {
 		this.model = model;
 		this.view = view;
+		this.keydownListener = (e) => this.handleMovementKey(e);
 	}
 
 	/**
@@ -41,40 +44,48 @@ export class OverworldController {
 
 		//Sabell set up island click handling (now handled above with battle hookup)
 
-		// Add WASD keyboard handling
-		window.addEventListener('keydown', (e) => {
-			let moved = false;
-			let direction: 'up' | 'down' | 'left' | 'right' | undefined = undefined;
-			
-			switch (e.key.toLowerCase()) {
-				case 'w':
-					this.model.moveShip('up');
-					direction = 'up';
-					moved = true;
-					break;
-				case 'a':
-					this.model.moveShip('left');
-					direction = 'left';
-					moved = true;
-					break;
-				case 's':
-					this.model.moveShip('down');
-					direction = 'down';
-					moved = true;
-					break;
-				case 'd':
-					this.model.moveShip('right');
-					direction = 'right';
-					moved = true;
-					break;
-			}
-			if (moved && direction) {
-				this.view.setShipPosition(this.model.getShipPosition());
-				this.view.setShipDirection(direction);
-				// After every movement, check whether the ship is touching a flag/island marker.
-				this.checkShipAgainstIslands();
-			}
-		});
+		// Add WASD keyboard handling (remove any stale listener first to avoid duplicates)
+		window.removeEventListener('keydown', this.keydownListener);
+		window.addEventListener('keydown', this.keydownListener);
+	}
+
+	public setMovementEnabled(enabled: boolean) {
+		this.movementEnabled = enabled;
+	}
+
+	private handleMovementKey(e: KeyboardEvent) {
+		if (!this.movementEnabled) return;
+		let moved = false;
+		let direction: 'up' | 'down' | 'left' | 'right' | undefined = undefined;
+
+		switch (e.key.toLowerCase()) {
+			case 'w':
+				this.model.moveShip('up');
+				direction = 'up';
+				moved = true;
+				break;
+			case 'a':
+				this.model.moveShip('left');
+				direction = 'left';
+				moved = true;
+				break;
+			case 's':
+				this.model.moveShip('down');
+				direction = 'down';
+				moved = true;
+				break;
+			case 'd':
+				this.model.moveShip('right');
+				direction = 'right';
+				moved = true;
+				break;
+		}
+		if (moved && direction) {
+			this.view.setShipPosition(this.model.getShipPosition());
+			this.view.setShipDirection(direction);
+			// After every movement, check whether the ship is touching a flag/island marker.
+			this.checkShipAgainstIslands();
+		}
 	}
 
 	/**
