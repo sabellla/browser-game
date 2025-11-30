@@ -297,15 +297,12 @@ export class BattleScreen {
 
   /** Animate a cannon fire from the player deck to the enemy area and notify controller */
   public playerFire() {
-    // Play local DOM animation for extra feedback while delegating to Konva view
-    this.animateCannon("player").catch(() => {});
     // Delegates animation to the controller/view for Konva-based cannon
     this.playerFireCallback?.();
   }
 
   /** Animate a cannon fire from the enemy towards the player and notify controller */
   public enemyFire() {
-    this.animateCannon("enemy").catch(() => {});
     this.enemyFireCallback?.();
   }
 

@@ -538,7 +538,7 @@ export class FirstGameView {
     // Clear the boat layer
     this.boatLayer.destroyChildren();
 
-    if (this.playerShipImage) {
+    if (!this.isDeckView && this.playerShipImage) {
       // Calculate wave bobbing for player ship
       const playerWaveOffset = this.model.getWaveOffset(this.model.playerX, 8);
 
@@ -571,7 +571,7 @@ export class FirstGameView {
       }
 
       this.boatLayer.add(playerGroup);
-    } else {
+    } else if (!this.isDeckView) {
       // Fallback: draw a simple placeholder ship so it never disappears
       const playerFallback = new Konva.Group({
         x: this.model.playerX + 60,
@@ -717,8 +717,27 @@ export class FirstGameView {
         this.cannonBarrel = barrel;
       }
 
-      const startX = (this.cannonGroup.x() ?? 160) + 0;
-      const startY = (this.cannonGroup.y() ?? stageH - 120) + -20;
+      // Compute canonical start/target positions
+      const deckX = this.cannonGroup.x() ?? 160;
+      const deckY = this.cannonGroup.y() ?? stageH - 120;
+      const piratePos = this.getEnemyStagePosition();
+      const pirateX = piratePos.x;
+      const pirateY = piratePos.y;
+
+      let startX: number;
+      let startY: number;
+      let targetX: number = tx;
+      let targetY: number = ty;
+
+      if (who === "player") {
+        // Player always fires from the deck cannon toward the enemy target
+        startX = deckX;
+        startY = deckY;
+      } else {
+        // Enemy always fires from the pirate ship toward player's target (tx,ty)
+        startX = pirateX;
+        startY = pirateY;
+      }
 
       const ball = new Konva.Circle({
         x: startX,
@@ -734,8 +753,8 @@ export class FirstGameView {
       const tween = new Konva.Tween({
         node: ball,
         duration: dur,
-        x: tx,
-        y: ty,
+        x: targetX,
+        y: targetY,
         onFinish: () => {
           // explosion
           const expl = new Konva.Circle({
