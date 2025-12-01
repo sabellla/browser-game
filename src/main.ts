@@ -1,13 +1,62 @@
 // fix structure later just for testing now
-import { OverworldModel } from "./screens/overworld/overworldmodel";
+import { OverworldModel, type Island } from "./screens/overworld/overworldmodel";
 import { OverworldView } from "./screens/overworld/overworldview";
 import { OverworldController } from "./screens/overworld/overoverworldcontroller";
 import { SecondGameController } from "./screens/SecondGame/SecondGameController"; // ⬅️ add
 
-
-
 import { MenuController } from "./screens/Menu/MenuController";
 import { FirstGameController } from "./screens/FirstGame/FirstGameController";
+// --- GLOBAL LAUNCH FUNCTION FOR RANDOM ENCOUNTERS ---
+// Ensure a lightweight launcher exists so overworld can call `window.launchFirstGame()` anytime.
+if (typeof window !== "undefined" && !(window as any)._firstGameBootstrapInstalled) {
+  (window as any)._firstGameBootstrapInstalled = true;
+  (window as any).launchFirstGame = function (
+    overridePlayerData?: { name?: string; shipColor?: string },
+    onComplete?: () => void
+  ) {
+    // Find or create the Konva container used for FirstGame
+    let container = document.getElementById(
+      "konva-container"
+    ) as HTMLDivElement | null;
+    if (!container) {
+      container = document.createElement("div");
+      container.id = "konva-container";
+      document.body.appendChild(container);
+    }
+
+    // Ensure container styling so visuals align
+    Object.assign(container.style, {
+      position: "relative",
+      width: "800px",
+      height: "600px",
+      margin: "0 auto",
+      padding: "0",
+      boxSizing: "border-box",
+      overflow: "hidden",
+      background: "transparent",
+    } as CSSStyleDeclaration);
+
+    // Clear any previous children so we get a fresh stage
+    while (container.firstChild) container.removeChild(container.firstChild);
+
+    // Prepare player data (fallbacks)
+    const pd = overridePlayerData || { name: "Captain", shipColor: "white" };
+
+    // Instantiate and start the FirstGameController
+    try {
+      const controller = new FirstGameController(
+        container as any,
+        pd as any,
+        onComplete
+      );
+      controller.start?.();
+      // Expose for debugging
+      (window as any)._firstGameController = controller;
+    } catch (err) {
+      console.error("launchFirstGame failed:", err);
+    }
+  };
+}
 import { PlayerModel } from "./screens/UserCustomization/PlayerModel";
 import { PlayerView } from "./screens/UserCustomization/PlayerView";
 import { PlayerController } from "./screens/UserCustomization/PlayerController";
@@ -24,6 +73,8 @@ const overworldController = new OverworldController(
   overworldModel,
   overworldView
 );
+// Whenever the player clears the quiz on an island, launch the battle flow defined below.
+overworldController.setPostQuizHandler(handleIslandBattleRequest);
 
 // Create and set up the canvas
 const canvas = document.createElement("canvas");
@@ -50,7 +101,7 @@ document.body.appendChild(gameContainer);
 // Game state management
 let menuController: MenuController | null = null;
 let firstGameController: FirstGameController | null = null;
-let secondGameController: SecondGameController | null = null;                 // ⬅️ add next to other controllers
+let secondGameController: SecondGameController | null = null; // ⬅️ add next to other controllers
 let playerController: PlayerController | null = null;
 let instructionsController: HowtoplayController | null = null;
 // let game2InstructionsController: Game2InstructionsController | null = null; // removed, no such class
@@ -58,6 +109,7 @@ let instructionsController: HowtoplayController | null = null;
 let playerData: { name: string; shipColor: string } | null = null;
 let hasViewedInstructions: boolean = false; // Track if user has viewed instructions
 const INSTRUCTIONS_VIEWED_KEY = "piratesLinearSeas_firstGameInstructionsViewed";
+let isIslandBattleInProgress = false; // Prevents double-launching the first mini-game
 
 // Check if user has already viewed instructions (from previous session)
 if (localStorage.getItem(INSTRUCTIONS_VIEWED_KEY) === "true") {
@@ -68,6 +120,7 @@ if (localStorage.getItem(INSTRUCTIONS_VIEWED_KEY) === "true") {
 
 // Initialize menu
 function initializeMenu() {
+  overworldController.setMovementEnabled(false);
   // Clean up any existing first game
   firstGameController = null;
   customizationContainer.style.display = "none";
@@ -76,18 +129,34 @@ function initializeMenu() {
   menuController = new MenuController(
     canvas,
     showUserCustomization, // "Start Game"
-    showHowTo,             // "How To"
-    startSecondGame        // ✅ NEW: second minigame
+    showHowTo, // "How To"
+    startSecondGame // ✅ NEW: second minigame
   );
   menuController.start();
 }
-function startSecondGame() {
+type SecondGameStartOptions = {
+  goalMountains?: number;
+  showCompletionAlert?: boolean;
+  onComplete?: () => void;
+};
+
+function startSecondGame(options?: SecondGameStartOptions) {
   console.log("Starting Second Minigame…");
+  overworldController.setMovementEnabled(false);
 
   // Clean up / hide other screens
-  if (menuController) { menuController.dispose(); menuController = null; }
-  if (instructionsController) { instructionsController.destroy?.(); instructionsController = null; }
-  if (playerController) { customizationContainer.style.display = "none"; playerController = null; }
+  if (menuController) {
+    menuController.dispose();
+    menuController = null;
+  }
+  if (instructionsController) {
+    instructionsController.destroy?.();
+    instructionsController = null;
+  }
+  if (playerController) {
+    customizationContainer.style.display = "none";
+    playerController = null;
+  }
   firstGameController = null;
 
   // This minigame uses the main canvas (not the Konva div)
@@ -96,25 +165,40 @@ function startSecondGame() {
 
   // Restart controller fresh
   secondGameController?.dispose?.();
-  secondGameController = new SecondGameController(canvas);
+  secondGameController = new SecondGameController(canvas, {
+    goalMountains: options?.goalMountains,
+    showCompletionAlert: options?.showCompletionAlert,
+    onComplete: () => {
+      secondGameController?.dispose?.();
+      secondGameController = null;
+      options?.onComplete?.();
+    },
+  });
   secondGameController.start();
 
   // (Optional) add a temporary back-to-menu hotkey while testing
-  window.addEventListener("keydown", onBackToMenuOnce, { once: true });
-  function onBackToMenuOnce(e: KeyboardEvent) {
-    if (e.key === "Escape") {
-      secondGameController?.dispose?.();
-      secondGameController = null;
-      initializeMenu();
+  if (!options?.onComplete) {
+    window.addEventListener("keydown", onBackToMenuOnce, { once: true });
+    function onBackToMenuOnce(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        secondGameController?.dispose?.();
+        secondGameController = null;
+        initializeMenu();
+      }
     }
   }
 }
 
+// Expose startSecondGame globally so other modules (overworld) can invoke it
+if (typeof window !== "undefined") {
+  (window as any).startSecondGame = startSecondGame;
+}
 
 // Show user customization screen this to save the ship they chose
 let lastPlayerModel: PlayerModel | null = null;
 function showUserCustomization() {
-  console.log('Showing user customization screen...');
+  console.log("Showing user customization screen...");
+  overworldController.setMovementEnabled(false);
   if (menuController) {
     menuController.dispose();
     menuController = null;
@@ -128,8 +212,8 @@ function showUserCustomization() {
   customizationContainer.style.display = "block";
 
   const playerModel = new PlayerModel();
-  lastPlayerModel = playerModel; //saves models data for overworld use later
-  // Create the view and controller
+  lastPlayerModel = playerModel; //saves chose ship
+
   const playerView = new PlayerView(
     "user-customization-container",
     playerModel
@@ -184,7 +268,7 @@ function showInstructionsBeforeOverworld() {
 
 // Show the overworld after customization
 function showOverworld() {
-  console.log('Transitioning to overworld...');
+  console.log("Transitioning to overworld...");
   // Hide the customization and menu/game screens
   customizationContainer.style.display = "none";
   canvas.style.display = "none";
@@ -193,24 +277,28 @@ function showOverworld() {
   const konvaContainer = document.getElementById("konva-container");
   if (konvaContainer) {
     konvaContainer.style.display = "block";
-    let playerName = lastPlayerModel ? lastPlayerModel.getPlayerName() : "";
+    let playerName = lastPlayerModel
+      ? lastPlayerModel.getPlayerName()
+      : playerData?.name ?? "";
     overworldController.init(playerName);
     // Set the ship image based on the color the player picked
-    if (lastPlayerModel) {
-      let color = lastPlayerModel.getShipColor();
-      let shipImageSrc = "/ship(1).png";
-      if (color === "green") {
-        shipImageSrc = "/ship(4).png";
-      } else if (color === "blue") {
-        shipImageSrc = "/ship(5).png";
-      } else if (color === "yellow") {
-        shipImageSrc = "/ship(6).png";
-      } else if (color === "white") {
-        shipImageSrc = "/ship(1).png";
-      }
-      overworldView.setShipImage(shipImageSrc);
-      overworldView.setPlayerName(playerName);
+    const colorChoice = lastPlayerModel
+      ? lastPlayerModel.getShipColor()
+      : playerData?.shipColor ?? "white";
+    const resolvedName = playerName && playerName.trim().length > 0 ? playerName : "Captain";
+    const resolvedColor = colorChoice || "white";
+    let shipImageSrc = "/ship(1).png";
+    if (resolvedColor === "green") {
+      shipImageSrc = "/ship(4).png";
+    } else if (resolvedColor === "blue") {
+      shipImageSrc = "/ship(5).png";
+    } else if (resolvedColor === "yellow") {
+      shipImageSrc = "/ship(6).png";
     }
+    overworldView.setShipImage(shipImageSrc);
+    overworldView.setPlayerName(resolvedName);
+    playerData = { name: resolvedName, shipColor: resolvedColor };
+    overworldController.setMovementEnabled(true);
   }
 }
 
@@ -219,6 +307,7 @@ function showOverworld() {
 // It does NOT automatically start the FirstGame - that should be triggered by the overworld
 // or coworker's free-moving boat implementation when ready.
 function startGame() {
+  overworldController.setMovementEnabled(false);
   // Dispose customization screen and switch to first game
   if (playerController) {
     // This is to hide the customization container
@@ -236,6 +325,12 @@ function startGame() {
   gameContainer.style.display = "block";
   gameContainer.innerHTML = ""; // Clear previous content
 
+  // Also hide the overworld canvas so the battle takes the full focus.
+  const overworldCanvas = document.getElementById("konva-container");
+  if (overworldCanvas) {
+    overworldCanvas.style.display = "none";
+  }
+
   // Create a new div for the first game (DOM prepared but game not started)
   const firstGameContainer = document.createElement("div");
   firstGameContainer.style.width = "800px";
@@ -245,10 +340,13 @@ function startGame() {
   // ⚠️ IMPORTANT: FirstGame is NOT started here automatically!
   // Instead, we expose a launcher that the overworld or free-moving boat logic can call.
   // This keeps FirstGame decoupled from the start flow..
-  (window as any).launchFirstGame = (overridePlayerData?: {
-    name: string;
-    shipColor: string;
-  }) => {
+  const launchFirstBattle = (
+    overridePlayerData?: {
+      name: string;
+      shipColor: string;
+    },
+    onComplete?: () => void
+  ) => {
     if (firstGameController) {
       console.warn("FirstGame already launched");
       return;
@@ -257,7 +355,11 @@ function startGame() {
     const dataToUse = overridePlayerData || playerData || undefined;
 
     // FirstGameController currently expects a single container argument.
-    firstGameController = new FirstGameController(firstGameContainer as any);
+    firstGameController = new FirstGameController(
+      firstGameContainer as any,
+      dataToUse as any,
+      onComplete
+    );
 
     // If we have player customization data, try to apply it (best-effort via any cast)
     if (dataToUse) {
@@ -286,12 +388,9 @@ function startGame() {
     if (firstGameController.start) firstGameController.start();
 
     // remove the launcher to prevent accidental re-launch
-    try {
-      delete (window as any).launchFirstGame;
-    } catch (e) {
-      (window as any).launchFirstGame = undefined;
-    }
   };
+
+  (window as any).launchFirstGame = launchFirstBattle;
 
   // 🚫 DO NOT call window.launchFirstGame() here!
   // The overworld or free-moving boat logic will call it when the mini-game should start.
@@ -300,9 +399,73 @@ function startGame() {
   );
 }
 
+/**
+ * Creates the player profile we pass to FirstGame, falling back to defaults when
+ * the customization screen has not run yet.
+ */
+function derivePlayerProfile(): { name: string; shipColor: string } {
+  const nameCandidate = lastPlayerModel?.getPlayerName?.() || playerData?.name || "Captain";
+  const colorCandidate =
+    lastPlayerModel?.getShipColor?.() || playerData?.shipColor || "white";
+  return {
+    name: nameCandidate && nameCandidate.trim().length > 0 ? nameCandidate : "Captain",
+    shipColor: colorCandidate || "white",
+  };
+}
+
+/**
+ * Responds to overworld island interactions by spinning up the battle mini-game
+ * using the very same flow as the "Test Pirate Battle" button.
+ */
+function handleIslandBattleRequest(payload: { island: Island; trigger: "click" | "proximity" }) {
+  if (isIslandBattleInProgress) {
+    console.warn("Ignoring island battle request because one is already running.");
+    return;
+  }
+
+  isIslandBattleInProgress = true;
+  const islandId = payload.island.id;
+  const profile = derivePlayerProfile();
+  playerData = profile;
+  console.log(`Launching FirstGame from island ${payload.island.id} via ${payload.trigger}.`);
+
+  startGame();
+
+  // Give the DOM a tick to install the new launch function before we call it.
+  setTimeout(() => {
+    const launch = (window as any).launchFirstGame as
+      | ((data?: { name: string; shipColor: string }, onComplete?: () => void) => void)
+      | undefined;
+    if (typeof launch !== "function") {
+      console.error("launchFirstGame was not ready after preparing the game container.");
+      isIslandBattleInProgress = false;
+      return;
+    }
+
+    launch(profile, () => {
+      firstGameController = null;
+      gameContainer.innerHTML = "";
+      gameContainer.style.display = "none";
+      startSecondGame({
+        goalMountains: 3,
+        showCompletionAlert: false,
+        onComplete: () => finalizeIslandBattle(islandId),
+      });
+    });
+  }, 75);
+}
+
+function finalizeIslandBattle(islandId: Island["id"]) {
+  console.log(`Island ${islandId} fully cleared after both mini-games.`);
+  isIslandBattleInProgress = false;
+  overworldController.completeIsland(islandId);
+  showOverworld();
+}
+
 // Show how to play function
 function showHowTo() {
   console.log("Showing how to play...");
+  overworldController.setMovementEnabled(false);
 
   // Mark that user viewed instructions via "How To" button from menu
   hasViewedInstructions = true;

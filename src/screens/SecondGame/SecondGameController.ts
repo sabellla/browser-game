@@ -5,14 +5,19 @@ import { createClimbingScreen } from "./climbing";
 import { generateSimplePuzzle } from "./quiz/puzzles";
 import { createQuizOverlay, type OverlayHandles } from "./quiz/overlay";
 
+type SecondGameConfig = {
+  goalMountains?: number;
+  showCompletionAlert?: boolean;
+  onComplete?: () => void;
+};
+
 export class SecondGameController {
   private progressRoot: HTMLDivElement | null = null;
-  private totalMountains = REGIONS.length;
+  private totalMountains: number;
   private currentIndex = 1;
 
   private view: SecondGameView;
   private raf: number | null = null;
-  private stage: "map" | "card" | "climbing" = "map";
   private currentRegion: Region | null = null;
 
   private cam = { cx: 0, cy: 0, scale: 1 };
@@ -21,14 +26,20 @@ export class SecondGameController {
   private overlay!: OverlayHandles;
   private climbing = createClimbingScreen();
   private uiRoot: HTMLDivElement | null = null;
+  private onComplete?: () => void;
+  private showCompletionAlert: boolean;
 
   private REGION_BY_ID = Object.fromEntries(
     REGIONS.map(r => [r.id, r])
   );
 
-  constructor(private canvas: HTMLCanvasElement) {
+  constructor(private canvas: HTMLCanvasElement, config?: SecondGameConfig) {
     this.view = new SecondGameView(canvas);
     this.overlay = createQuizOverlay(this.canvas.parentElement!);
+  const DEFAULT_REQUIRED_MOUNTAINS = 3;
+  this.totalMountains = Math.max(1, config?.goalMountains ?? DEFAULT_REQUIRED_MOUNTAINS);
+    this.onComplete = config?.onComplete;
+    this.showCompletionAlert = config?.showCompletionAlert ?? true;
   }
 
   // -------------------------------------------------------
@@ -119,7 +130,6 @@ export class SecondGameController {
         this.raf = requestAnimationFrame(step);
       } else {
         setTimeout(() => {
-          this.stage = "card";
           this.showCard();
         }, 200);
       }
@@ -137,22 +147,29 @@ export class SecondGameController {
 
   // -------------------------------------------------------
   private finishAndReturnHome() {
-    alert("🎉 You reached the top of all 8 mountains!");
+    if (this.showCompletionAlert) {
+      alert("🎉 You reached the top of all the mountains!");
+    } else {
+      console.log("Second Game complete — returning to overworld.");
+    }
 
     this.overlay.unmount();
     this.climbing.unmount();
-    this.stage = "map";
 
     this.view.loadMap("/island.png", () => {
       this.renderCardExtras();
+      try {
+        this.onComplete?.();
+      } catch (err) {
+        console.error("SecondGame onComplete failed", err);
+      }
     });
   }
 
   // -------------------------------------------------------
   private goClimbing() {
-    if (!this.currentRegion) return;
+  if (!this.currentRegion) return;
   
-    this.stage = "climbing";
     this.overlay.unmount();
     this.removeUi();
   
@@ -179,7 +196,7 @@ export class SecondGameController {
   
     this.overlay.mount(
       puzzle,
-      (nextId) => {
+      () => {
         // ----- ✔ Increment progress -----
         this.currentIndex++;
   
@@ -191,7 +208,7 @@ export class SecondGameController {
   
         // ----- ✔ Load next puzzle (no map changes) -----
         const nextPuzzle = generateSimplePuzzle(this.currentRegion!.id);
-        this.overlay.mount(puzzle, handlePuzzle, this.climbing);
+        this.overlay.mount(nextPuzzle, handlePuzzle, this.climbing);
         this.updateProgressBar();
       },
       this.climbing
@@ -200,11 +217,10 @@ export class SecondGameController {
   
 
   private backToCard() {
-    if (!this.currentRegion) return;
+  if (!this.currentRegion) return;
 
-    this.overlay.unmount();
-    this.climbing.unmount();
-    this.stage = "card";
+  this.overlay.unmount();
+  this.climbing.unmount();
 
     this.view.drawMountainCard(this.currentRegion);
     this.renderCardExtras();
@@ -243,5 +259,19 @@ export class SecondGameController {
     btn.style.borderRadius = "10px";
 
     root.appendChild(btn);
+  }
+
+  public dispose() {
+    if (this.raf) {
+      cancelAnimationFrame(this.raf);
+      this.raf = null;
+    }
+    this.overlay.unmount();
+    this.climbing.unmount();
+    this.removeUi();
+    if (this.progressRoot?.parentElement) {
+      this.progressRoot.parentElement.removeChild(this.progressRoot);
+    }
+    this.progressRoot = null;
   }
 }

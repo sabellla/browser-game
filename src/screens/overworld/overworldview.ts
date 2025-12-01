@@ -9,6 +9,7 @@ export class OverworldView {
 	private nameLabel?: Konva.Text;
 	private seaWidth: number = 800;
 	private seaHeight: number = 600;
+	private islandMarkers: Map<string, Konva.Group> = new Map();
 
 	/**
 	 * setShipDirection: rotates the ship to face the given direction.
@@ -127,6 +128,106 @@ export class OverworldView {
 
 		// Show everything on the screen!
 		this.layer.draw();
+
+		// Ensure any existing island markers are visible after initial draw
+		this.islandMarkers.forEach((group) => this.layer.add(group));
+		this.layer.batchDraw();
+	}
+
+	/**
+	 * Render skull/flag markers for the islands provided by the model.
+	 */
+	public showIslands(
+		islands: Array<{
+			id: string;
+			name?: string;
+			x: number;
+			y: number;
+			cleared: boolean;
+			radius?: number;
+		}>
+	) {
+		if (!this.layer) return;
+		// Remove existing markers
+		this.islandMarkers.forEach((group) => group.destroy());
+		this.islandMarkers.clear();
+
+		for (const island of islands) {
+			const group = new Konva.Group({ x: island.x, y: island.y });
+			const radius = island.radius ?? 60;
+			const flagYOffset = -radius - 16;
+
+			const pole = new Konva.Rect({
+				x: -6,
+				y: flagYOffset - 2,
+				width: 4,
+				height: 36,
+				fill: '#3a3a3a',
+				cornerRadius: 2,
+			});
+			group.add(pole);
+
+			const flagBg = new Konva.Rect({
+				x: 4,
+				y: flagYOffset - 2,
+				width: 32,
+				height: 22,
+				fill: island.cleared ? '#6c757d' : '#000',
+				cornerRadius: 6,
+			});
+			group.add(flagBg);
+
+			const skull = new Konva.Text({
+				x: 10,
+				y: flagYOffset - 6,
+				text: island.cleared ? '⚑' : '☠',
+				fontSize: 14,
+				fill: '#fff',
+			});
+			group.add(skull);
+
+			if (radius < 50) {
+				group.scale({ x: 0.9, y: 0.9 });
+			}
+
+			// Make flags feel interactive by mirroring the island click handler + cursor feedback.
+			group.setAttr('data-island-id', island.id);
+			group.on('mouseenter', () => {
+				this.stage?.container().style.setProperty('cursor', 'pointer');
+			});
+			group.on('mouseleave', () => {
+				this.stage?.container().style.setProperty('cursor', 'default');
+			});
+			group.on('click', () => {
+				this.onIslandClick?.(island.id);
+			});
+
+			this.islandMarkers.set(island.id, group);
+			this.layer.add(group);
+		}
+
+		this.layer.batchDraw();
+	}
+
+	/**
+	 * Mark an island visually cleared (change flag style)
+	 */
+	public markIslandCleared(id: string) {
+		const marker = this.islandMarkers.get(id);
+		if (!marker) return;
+
+		try {
+			marker.getChildren().forEach((node: Konva.Node) => {
+				if (node instanceof Konva.Text) {
+					node.text('⚑');
+				} else if (node instanceof Konva.Rect) {
+					(node as Konva.Rect).fill('#6c757d');
+				}
+			});
+			this.layer.batchDraw();
+		} catch (err) {
+			console.error('Failed to update island marker', err);
+		}
 	}
 
 
