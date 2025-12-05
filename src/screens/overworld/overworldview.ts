@@ -1,9 +1,11 @@
 
 import Konva from "konva";
+import { OverworldModel } from "./overworldmodel";
 
 export class OverworldView {
 	private stage!: Konva.Stage;
 	private layer!: Konva.Layer;
+	private model: OverworldModel = new OverworldModel();
 
 	private shipShape!: Konva.Shape;
 	private nameLabel?: Konva.Text;
@@ -271,6 +273,37 @@ export class OverworldView {
 			this.layer.batchDraw();
 		}
 	}
+
+	public animateShipTo(
+		target: { x: number; y: number },
+		duration: number = 1, // seconds
+		onFinish?: () => void
+	) {
+		if (!this.shipShape) return;
+	
+		const tween = new Konva.Tween({
+			node: this.shipShape,
+			x: target.x,
+			y: target.y,
+			duration: duration,
+			easing: Konva.Easings.EaseInOut,
+	
+			onFinish: () => {
+				// Move name label too
+				if (this.nameLabel) {
+					const labelWidth = this.nameLabel.width();
+					this.nameLabel.x(target.x - labelWidth / 2);
+					this.nameLabel.y(target.y - 45);
+				}
+	
+				if (onFinish) onFinish();
+			}
+		});
+	
+		tween.play();
+	}
+	
+	
 
 	//sabella code for event handler
 	private onIslandClick?: (islandId: string) => void;
