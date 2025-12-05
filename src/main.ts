@@ -1,5 +1,8 @@
 // fix structure later just for testing now
-import { OverworldModel, type Island } from "./screens/overworld/overworldmodel";
+import {
+  OverworldModel,
+  type Island,
+} from "./screens/overworld/overworldmodel";
 import { OverworldView } from "./screens/overworld/overworldview";
 import { OverworldController } from "./screens/overworld/overoverworldcontroller";
 import { SecondGameController } from "./screens/SecondGame/SecondGameController"; // ⬅️ add
@@ -8,7 +11,10 @@ import { MenuController } from "./screens/Menu/MenuController";
 import { FirstGameController } from "./screens/FirstGame/FirstGameController";
 // --- GLOBAL LAUNCH FUNCTION FOR RANDOM ENCOUNTERS ---
 // Ensure a lightweight launcher exists so overworld can call `window.launchFirstGame()` anytime.
-if (typeof window !== "undefined" && !(window as any)._firstGameBootstrapInstalled) {
+if (
+  typeof window !== "undefined" &&
+  !(window as any)._firstGameBootstrapInstalled
+) {
   (window as any)._firstGameBootstrapInstalled = true;
   (window as any).launchFirstGame = function (
     overridePlayerData?: { name?: string; shipColor?: string },
@@ -285,7 +291,8 @@ function showOverworld() {
     const colorChoice = lastPlayerModel
       ? lastPlayerModel.getShipColor()
       : playerData?.shipColor ?? "white";
-    const resolvedName = playerName && playerName.trim().length > 0 ? playerName : "Captain";
+    const resolvedName =
+      playerName && playerName.trim().length > 0 ? playerName : "Captain";
     const resolvedColor = colorChoice || "white";
     let shipImageSrc = "/ship(1).png";
     if (resolvedColor === "green") {
@@ -404,11 +411,15 @@ function startGame() {
  * the customization screen has not run yet.
  */
 function derivePlayerProfile(): { name: string; shipColor: string } {
-  const nameCandidate = lastPlayerModel?.getPlayerName?.() || playerData?.name || "Captain";
+  const nameCandidate =
+    lastPlayerModel?.getPlayerName?.() || playerData?.name || "Captain";
   const colorCandidate =
     lastPlayerModel?.getShipColor?.() || playerData?.shipColor || "white";
   return {
-    name: nameCandidate && nameCandidate.trim().length > 0 ? nameCandidate : "Captain",
+    name:
+      nameCandidate && nameCandidate.trim().length > 0
+        ? nameCandidate
+        : "Captain",
     shipColor: colorCandidate || "white",
   };
 }
@@ -417,9 +428,14 @@ function derivePlayerProfile(): { name: string; shipColor: string } {
  * Responds to overworld island interactions by spinning up the battle mini-game
  * using the very same flow as the "Test Pirate Battle" button.
  */
-function handleIslandBattleRequest(payload: { island: Island; trigger: "click" | "proximity" }) {
+function handleIslandBattleRequest(payload: {
+  island: Island;
+  trigger: "click" | "proximity";
+}) {
   if (isIslandBattleInProgress) {
-    console.warn("Ignoring island battle request because one is already running.");
+    console.warn(
+      "Ignoring island battle request because one is already running."
+    );
     return;
   }
 
@@ -427,31 +443,53 @@ function handleIslandBattleRequest(payload: { island: Island; trigger: "click" |
   const islandId = payload.island.id;
   const profile = derivePlayerProfile();
   playerData = profile;
-  console.log(`Launching FirstGame from island ${payload.island.id} via ${payload.trigger}.`);
+  console.log(
+    `Launching FirstGame from island ${payload.island.id} via ${payload.trigger}.`
+  );
 
   startGame();
 
-  // Give the DOM a tick to install the new launch function before we call it.
   setTimeout(() => {
     const launch = (window as any).launchFirstGame as
-      | ((data?: { name: string; shipColor: string }, onComplete?: () => void) => void)
+      | ((
+          data?: { name: string; shipColor: string },
+          onComplete?: (result?: {
+            success: boolean;
+            islandId?: string;
+          }) => void,
+          islandId?: string
+        ) => void)
       | undefined;
     if (typeof launch !== "function") {
-      console.error("launchFirstGame was not ready after preparing the game container.");
+      console.error(
+        "launchFirstGame was not ready after preparing the game container."
+      );
       isIslandBattleInProgress = false;
       return;
     }
 
-    launch(profile, () => {
-      firstGameController = null;
-      gameContainer.innerHTML = "";
-      gameContainer.style.display = "none";
-      startSecondGame({
-        goalMountains: 3,
-        showCompletionAlert: false,
-        onComplete: () => finalizeIslandBattle(islandId),
-      });
-    });
+    launch(
+      profile,
+      (result?: { success: boolean; islandId?: string }) => {
+        firstGameController = null;
+        gameContainer.innerHTML = "";
+        gameContainer.style.display = "none";
+        if (result && result.success) {
+          // On victory, proceed to second game then mark as cleared
+          startSecondGame({
+            goalMountains: 3,
+            showCompletionAlert: false,
+            onComplete: () => finalizeIslandBattle(islandId),
+          });
+        } else {
+          // On defeat, mark island as uncompleted and show overworld
+          overworldController.markIslandUncompleted(islandId);
+          isIslandBattleInProgress = false;
+          showOverworld();
+        }
+      },
+      islandId
+    );
   }, 75);
 }
 

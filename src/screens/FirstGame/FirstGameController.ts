@@ -22,7 +22,7 @@ import { BattleScreen } from "../Battle/BattleScreen";
  * - It responds to events (player presses a key, time passes)
  */
 export class FirstGameController {
-  private onComplete?: () => void;
+  private onComplete?: (result?: { success: boolean }) => void;
   private model: FirstGameModel;
   private view: FirstGameView;
   private hudModel: HUDModel;
@@ -38,6 +38,7 @@ export class FirstGameController {
   private introDialogShown: boolean = false;
   private introDialogElement: HTMLDivElement | null = null;
   private battleAudio?: HTMLAudioElement;
+  private islandId?: string;
 
   /**
    * Constructor - Set up the game
@@ -49,9 +50,11 @@ export class FirstGameController {
   constructor(
     containerOrCanvas: HTMLDivElement | HTMLCanvasElement,
     playerData?: { name: string; shipColor: string },
-    onComplete?: () => void
+    onComplete?: (result?: { success: boolean }) => void,
+    islandId?: string
   ) {
     this.onComplete = onComplete;
+    this.islandId = islandId;
     // Create the Model (data storage)
     this.model = new FirstGameModel();
     // Expose controller globally for BattleScreen access
@@ -345,6 +348,10 @@ export class FirstGameController {
         this.hudModel.damagePlayer();
       }
       this.hudController.update();
+      // Check for player defeat
+      if (this.model.playerHealth <= 0 && this.model.gameState !== "gameOver") {
+        this.model.setGameState("gameOver");
+      }
     }
 
     if (this.hudModel.getEnemyHealth() !== this.model.enemyHealth) {
@@ -354,6 +361,10 @@ export class FirstGameController {
         this.hudModel.damageEnemy();
       }
       this.hudController.update();
+      // Check for enemy defeat
+      if (this.model.enemyHealth <= 0 && this.model.gameState !== "gameOver") {
+        this.model.setGameState("gameOver");
+      }
     }
   }
 
@@ -371,17 +382,22 @@ export class FirstGameController {
     if (this.model.playerHealth === 0) {
       this.hudController.setObjective("💀 Defeated! The enemy wins...");
       // Show failure dialog and route to overworld
-      this.showFailureDialog();
+      // Automatically route to overworld and mark island as uncompleted
+      setTimeout(() => {
+        if (this.onComplete) {
+          this.onComplete({ success: false, islandId: this.islandId });
+        }
+      }, 1500); // Give a short delay for feedback
     } else if (this.model.enemyHealth === 0) {
       this.hudController.setObjective("🎉 Victory! You defeated the enemy!");
       // Optionally handle win routing here
+      if (this.onComplete) {
+        this.onComplete({ success: true, islandId: this.islandId });
+      }
     }
 
     console.log("💀 Game Over!");
   }
-
-  // ...existing code...
-  // All other methods remain inside the class
 
   /**
    * Show failure dialog and route to overworld
@@ -434,7 +450,11 @@ export class FirstGameController {
       if (overlay.parentElement) overlay.parentElement.removeChild(overlay);
       // Call onComplete with failure flag to route to overworld
       try {
-        this.onComplete?.();
+        if (typeof (window as any).showOverworld === "function") {
+          (window as any).showOverworld();
+        } else if (this.onComplete) {
+          this.onComplete();
+        }
       } catch {}
     });
     box.appendChild(btn);
