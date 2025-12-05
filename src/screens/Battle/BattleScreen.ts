@@ -136,27 +136,37 @@ export class BattleScreen {
       cursor: "pointer",
     } as CSSStyleDeclaration);
     shootBtn.addEventListener("click", () => {
-      // When pressing Shoot, evaluate the current graph state.
-      // If the graph is matched (correct), the player fires. Otherwise the enemy retaliates.
+      // Always check the answer before checking canShoot and firing
       try {
-        if (this.graph) {
+        const gameController = (window as any).firstGameController;
+        const model = gameController?.model;
+        if (this.graph && model) {
           const correct =
             this.graph.evaluateMatch?.() ?? this.graph.isMatched?.() ?? false;
-          if (correct) {
+          // Call checkAnswer to update canShoot
+          model.checkAnswer(correct ? model.correctAnswer : "WRONG");
+          if (correct && model.canShoot) {
             this.playerFire();
-            // present a new question after firing animation
+            model.canShoot = false;
             this.scheduleNextQuestion();
-          } else {
+          } else if (!correct) {
             this.enemyFire();
           }
-        } else {
-          // fallback: if graph not available, assume player fires
+        } else if (model && model.canShoot) {
+          model.checkAnswer(model.correctAnswer);
           this.playerFire();
+          model.canShoot = false;
           this.scheduleNextQuestion();
         }
       } catch {
-        this.playerFire();
-        this.scheduleNextQuestion();
+        const gameController = (window as any).firstGameController;
+        const model = gameController?.model;
+        if (model && model.canShoot) {
+          model.checkAnswer(model.correctAnswer);
+          this.playerFire();
+          model.canShoot = false;
+          this.scheduleNextQuestion();
+        }
       }
     });
 

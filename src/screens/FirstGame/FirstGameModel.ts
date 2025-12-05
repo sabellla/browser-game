@@ -13,6 +13,7 @@
 export class FirstGameModel {
   private correctAnswer: string;
   private feedbackState: "none" | "correct" | "incorrect";
+  public canShoot: boolean = false; // Only allow shooting once per correct answer
   public waveTime: number = 0;
   // Player and enemy positions (starting battle placement)
   // For intro sailing we start the player off the RIGHT and the enemy off the LEFT
@@ -40,8 +41,10 @@ export class FirstGameModel {
   checkAnswer(answer: string) {
     if (answer === this.correctAnswer) {
       this.feedbackState = "correct";
+      this.canShoot = true;
     } else {
       this.feedbackState = "incorrect";
+      this.canShoot = false;
     }
   }
 
@@ -51,6 +54,7 @@ export class FirstGameModel {
 
   resetFeedback() {
     this.feedbackState = "none";
+    this.canShoot = false;
   }
 
   public updateWaveTime(delta: number = 0.05) {

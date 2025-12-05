@@ -54,6 +54,8 @@ export class FirstGameController {
     this.onComplete = onComplete;
     // Create the Model (data storage)
     this.model = new FirstGameModel();
+    // Expose controller globally for BattleScreen access
+    (window as any).firstGameController = this;
 
     // If player customization data is provided, use it!
     if (playerData) {
@@ -368,12 +370,76 @@ export class FirstGameController {
     // Update HUD objective
     if (this.model.playerHealth === 0) {
       this.hudController.setObjective("💀 Defeated! The enemy wins...");
+      // Show failure dialog and route to overworld
+      this.showFailureDialog();
     } else if (this.model.enemyHealth === 0) {
       this.hudController.setObjective("🎉 Victory! You defeated the enemy!");
+      // Optionally handle win routing here
     }
 
-    // TODO: Show game over screen
     console.log("💀 Game Over!");
+  }
+
+  // ...existing code...
+  // All other methods remain inside the class
+
+  /**
+   * Show failure dialog and route to overworld
+   */
+  private showFailureDialog(): void {
+    const overlay = document.createElement("div");
+    Object.assign(overlay.style, {
+      position: "fixed",
+      left: "0",
+      top: "0",
+      width: "100%",
+      height: "100%",
+      background: "rgba(0,0,0,0.45)",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      zIndex: "3000",
+      pointerEvents: "auto",
+    } as CSSStyleDeclaration);
+
+    const box = document.createElement("div");
+    Object.assign(box.style, {
+      width: "480px",
+      maxWidth: "90%",
+      background: "#111",
+      color: "#fff",
+      padding: "24px",
+      borderRadius: "12px",
+      boxShadow: "0 8px 24px rgba(0,0,0,0.6)",
+      fontFamily: "Pirata One, serif",
+      textAlign: "center",
+      fontSize: "22px",
+    } as CSSStyleDeclaration);
+    box.textContent = "Failed the pirate battle. Please try again.";
+
+    const btn = document.createElement("button");
+    btn.textContent = "Return to Overworld";
+    Object.assign(btn.style, {
+      marginTop: "18px",
+      padding: "10px 18px",
+      borderRadius: "8px",
+      border: "none",
+      background: "#e03131",
+      color: "white",
+      fontWeight: "700",
+      fontSize: "18px",
+      cursor: "pointer",
+    } as CSSStyleDeclaration);
+    btn.addEventListener("click", () => {
+      if (overlay.parentElement) overlay.parentElement.removeChild(overlay);
+      // Call onComplete with failure flag to route to overworld
+      try {
+        this.onComplete?.();
+      } catch {}
+    });
+    box.appendChild(btn);
+    overlay.appendChild(box);
+    document.body.appendChild(overlay);
   }
 
   /**
