@@ -144,6 +144,11 @@ export class BattleScreen {
           this.playerFire();
           model.canShoot = false;
           this.scheduleNextQuestion();
+        } else {
+          // If cannot shoot, treat as wrong answer and enemy fires
+          if (model) model.canShoot = false;
+          this.enemyFire();
+          this.scheduleNextQuestion();
         }
       } catch {}
     });
