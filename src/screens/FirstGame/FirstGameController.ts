@@ -22,7 +22,10 @@ import { BattleScreen } from "../Battle/BattleScreen";
  * - It responds to events (player presses a key, time passes)
  */
 export class FirstGameController {
-  private onComplete?: (result?: { success: boolean }) => void;
+  private onComplete?: (result?: {
+    success: boolean;
+    islandId?: string;
+  }) => void;
   private model: FirstGameModel;
   private view: FirstGameView;
   private hudModel: HUDModel;
@@ -50,7 +53,7 @@ export class FirstGameController {
   constructor(
     containerOrCanvas: HTMLDivElement | HTMLCanvasElement,
     playerData?: { name: string; shipColor: string },
-    onComplete?: (result?: { success: boolean }) => void,
+    onComplete?: (result?: { success: boolean; islandId?: string }) => void,
     islandId?: string
   ) {
     this.onComplete = onComplete;
@@ -125,6 +128,9 @@ export class FirstGameController {
   public start(): void {
     console.log("🏴‍☠️ Starting Pirate Battle!");
     console.log(`Captain ${this.model.playerName} is ready to sail!`);
+    console.log(
+      `🚢 Initial state: ${this.model.gameState}, PlayerX: ${this.model.playerX}, EnemyX: ${this.model.enemyX}`
+    );
 
     // Start the game loop
     this.gameLoop();
@@ -158,7 +164,7 @@ export class FirstGameController {
         break;
       case "gameOver":
         this.handleGameOver();
-        break;
+        return; // Stop the game loop - don't schedule next frame
     }
 
     // Render the updated state
@@ -186,6 +192,13 @@ export class FirstGameController {
     const meetingPlayerX = 520;
     const meetingEnemyX = 140;
 
+    // Debug: log first frame of intro
+    if (this.model.playerX === 920 && this.model.enemyX === -120) {
+      console.log(
+        `🎬 Starting intro animation! PlayerX: ${this.model.playerX}, EnemyX: ${this.model.enemyX}`
+      );
+    }
+
     // If the next positions would cross or reach the meeting area, clamp them
     if (
       nextPlayerX <= meetingPlayerX ||
@@ -196,6 +209,9 @@ export class FirstGameController {
       this.model.playerX = meetingPlayerX;
       this.model.enemyX = meetingEnemyX;
       this.model.storeBattlePositions();
+      console.log(
+        `⚓ Ships reached battle positions! PlayerX: ${this.model.playerX}, EnemyX: ${this.model.enemyX}`
+      );
       // Make sure the view updates immediately
       try {
         this.view.updateBoats();
@@ -381,16 +397,11 @@ export class FirstGameController {
     // Update HUD objective
     if (this.model.playerHealth === 0) {
       this.hudController.setObjective("💀 Defeated! The enemy wins...");
-      // Show failure dialog and route to overworld
-      // Automatically route to overworld and mark island as uncompleted
-      setTimeout(() => {
-        if (this.onComplete) {
-          this.onComplete({ success: false, islandId: this.islandId });
-        }
-      }, 1500); // Give a short delay for feedback
+      // Show failure message and notify completion handler
+      this.showDefeatMessage();
     } else if (this.model.enemyHealth === 0) {
       this.hudController.setObjective("🎉 Victory! You defeated the enemy!");
-      // Optionally handle win routing here
+      // Call completion with success
       if (this.onComplete) {
         this.onComplete({ success: true, islandId: this.islandId });
       }
@@ -400,66 +411,57 @@ export class FirstGameController {
   }
 
   /**
-   * Show failure dialog and route to overworld
+   * Show defeat message and return to overworld after delay
    */
-  private showFailureDialog(): void {
-    const overlay = document.createElement("div");
-    Object.assign(overlay.style, {
-      position: "fixed",
-      left: "0",
-      top: "0",
-      width: "100%",
-      height: "100%",
-      background: "rgba(0,0,0,0.45)",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      zIndex: "3000",
-      pointerEvents: "auto",
-    } as CSSStyleDeclaration);
+  private showDefeatMessage(): void {
+    // Call onComplete immediately to return to overworld
+    if (this.onComplete) {
+      this.onComplete({ success: false, islandId: this.islandId });
+    }
 
-    const box = document.createElement("div");
-    Object.assign(box.style, {
-      width: "480px",
-      maxWidth: "90%",
-      background: "#111",
-      color: "#fff",
-      padding: "24px",
-      borderRadius: "12px",
-      boxShadow: "0 8px 24px rgba(0,0,0,0.6)",
-      fontFamily: "Pirata One, serif",
-      textAlign: "center",
-      fontSize: "22px",
-    } as CSSStyleDeclaration);
-    box.textContent = "Failed the pirate battle. Please try again.";
+    // After a brief delay (let overworld load), show the defeat overlay
+    setTimeout(() => {
+      // Remove any existing defeat message first
+      const existingMessage = document.getElementById("defeat-message");
+      if (existingMessage && existingMessage.parentElement) {
+        existingMessage.parentElement.removeChild(existingMessage);
+      }
 
-    const btn = document.createElement("button");
-    btn.textContent = "Return to Overworld";
-    Object.assign(btn.style, {
-      marginTop: "18px",
-      padding: "10px 18px",
-      borderRadius: "8px",
-      border: "none",
-      background: "#e03131",
-      color: "white",
-      fontWeight: "700",
-      fontSize: "18px",
-      cursor: "pointer",
-    } as CSSStyleDeclaration);
-    btn.addEventListener("click", () => {
-      if (overlay.parentElement) overlay.parentElement.removeChild(overlay);
-      // Call onComplete with failure flag to route to overworld
-      try {
-        if (typeof (window as any).showOverworld === "function") {
-          (window as any).showOverworld();
-        } else if (this.onComplete) {
-          this.onComplete();
-        }
-      } catch {}
-    });
-    box.appendChild(btn);
-    overlay.appendChild(box);
-    document.body.appendChild(overlay);
+      // Create overlay on top of overworld
+      const overlay = document.createElement("div");
+      overlay.id = "defeat-message";
+      overlay.style.cssText = `
+        position: fixed;
+        top: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: linear-gradient(135deg, #2d1b1b 0%, #1a0000 100%);
+        color: #ff6b6b;
+        padding: 20px 40px;
+        border-radius: 12px;
+        border: 3px solid #ff3838;
+        font-family: 'Pirata One', serif;
+        font-size: 24px;
+        text-align: center;
+        box-shadow: 0 8px 24px rgba(255, 56, 56, 0.6);
+        z-index: 999999;
+        opacity: 1;
+        transition: opacity 0.3s ease-out;
+      `;
+      overlay.textContent = "⚔️ Defeated! Try again.";
+
+      document.body.appendChild(overlay);
+
+      // Remove message after 1.5 seconds
+      setTimeout(() => {
+        overlay.style.opacity = "0";
+        setTimeout(() => {
+          if (overlay.parentElement) {
+            overlay.parentElement.removeChild(overlay);
+          }
+        }, 300);
+      }, 1500);
+    }, 100);
   }
 
   /**

@@ -148,7 +148,8 @@ export class OverworldController {
     const island = this.model.getIsland(id);
     if (island) {
       island.cleared = false;
-      this.view.markIslandCleared?.(id); // Optionally update view
+      // Refresh the islands display to show the flag again
+      this.view.showIslands?.(this.model.getIslands());
       console.log(` Island ${id} marked as uncompleted.`);
     }
   }

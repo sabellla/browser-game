@@ -273,7 +273,7 @@ function showInstructionsBeforeOverworld() {
 }
 
 // Show the overworld after customization
-function showOverworld() {
+function showOverworld(skipInit = false) {
   console.log("Transitioning to overworld...");
   // Hide the customization and menu/game screens
   customizationContainer.style.display = "none";
@@ -283,28 +283,33 @@ function showOverworld() {
   const konvaContainer = document.getElementById("konva-container");
   if (konvaContainer) {
     konvaContainer.style.display = "block";
-    let playerName = lastPlayerModel
-      ? lastPlayerModel.getPlayerName()
-      : playerData?.name ?? "";
-    overworldController.init(playerName);
-    // Set the ship image based on the color the player picked
-    const colorChoice = lastPlayerModel
-      ? lastPlayerModel.getShipColor()
-      : playerData?.shipColor ?? "white";
-    const resolvedName =
-      playerName && playerName.trim().length > 0 ? playerName : "Captain";
-    const resolvedColor = colorChoice || "white";
-    let shipImageSrc = "/ship(1).png";
-    if (resolvedColor === "green") {
-      shipImageSrc = "/ship(4).png";
-    } else if (resolvedColor === "blue") {
-      shipImageSrc = "/ship(5).png";
-    } else if (resolvedColor === "yellow") {
-      shipImageSrc = "/ship(6).png";
+
+    // Only initialize if not already initialized (e.g., first time or after customization)
+    if (!skipInit) {
+      let playerName = lastPlayerModel
+        ? lastPlayerModel.getPlayerName()
+        : playerData?.name ?? "";
+      overworldController.init(playerName);
+      // Set the ship image based on the color the player picked
+      const colorChoice = lastPlayerModel
+        ? lastPlayerModel.getShipColor()
+        : playerData?.shipColor ?? "white";
+      const resolvedName =
+        playerName && playerName.trim().length > 0 ? playerName : "Captain";
+      const resolvedColor = colorChoice || "white";
+      let shipImageSrc = "/ship(1).png";
+      if (resolvedColor === "green") {
+        shipImageSrc = "/ship(4).png";
+      } else if (resolvedColor === "blue") {
+        shipImageSrc = "/ship(5).png";
+      } else if (resolvedColor === "yellow") {
+        shipImageSrc = "/ship(6).png";
+      }
+      overworldView.setShipImage(shipImageSrc);
+      overworldView.setPlayerName(resolvedName);
+      playerData = { name: resolvedName, shipColor: resolvedColor };
     }
-    overworldView.setShipImage(shipImageSrc);
-    overworldView.setPlayerName(resolvedName);
-    playerData = { name: resolvedName, shipColor: resolvedColor };
+
     overworldController.setMovementEnabled(true);
   }
 }
@@ -471,21 +476,25 @@ function handleIslandBattleRequest(payload: {
     launch(
       profile,
       (result?: { success: boolean; islandId?: string }) => {
-        firstGameController = null;
-        gameContainer.innerHTML = "";
-        gameContainer.style.display = "none";
         if (result && result.success) {
-          // On victory, proceed to second game then mark as cleared
+          // Victory: clean up and proceed to second game
+          firstGameController = null;
+          gameContainer.innerHTML = "";
+          gameContainer.style.display = "none";
           startSecondGame({
             goalMountains: 3,
             showCompletionAlert: false,
             onComplete: () => finalizeIslandBattle(islandId),
           });
         } else {
-          // On defeat, mark island as uncompleted and show overworld
+          // Defeat: Return to overworld immediately, then show message overlay
+          isIslandBattleInProgress = false; // Reset flag FIRST to allow retry
+          firstGameController = null;
+          gameContainer.innerHTML = "";
+          gameContainer.style.display = "none";
+          gameContainer.style.visibility = "visible"; // Reset visibility for next time
           overworldController.markIslandUncompleted(islandId);
-          isIslandBattleInProgress = false;
-          showOverworld();
+          showOverworld(true);
         }
       },
       islandId
