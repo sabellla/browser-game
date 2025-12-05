@@ -136,38 +136,16 @@ export class BattleScreen {
       cursor: "pointer",
     } as CSSStyleDeclaration);
     shootBtn.addEventListener("click", () => {
-      // Always check the answer before checking canShoot and firing
+      // Only allow one shot per correct answer
       try {
         const gameController = (window as any).firstGameController;
         const model = gameController?.model;
-        if (this.graph && model) {
-          const correct =
-            this.graph.evaluateMatch?.() ?? this.graph.isMatched?.() ?? false;
-          // Call checkAnswer to update canShoot
-          model.checkAnswer(correct ? model.correctAnswer : "WRONG");
-          if (correct && model.canShoot) {
-            this.playerFire();
-            model.canShoot = false;
-            this.scheduleNextQuestion();
-          } else if (!correct) {
-            this.enemyFire();
-          }
-        } else if (model && model.canShoot) {
-          model.checkAnswer(model.correctAnswer);
-          this.playerFire();
-          model.canShoot = false;
-          this.scheduleNextQuestion();
-        }
-      } catch {
-        const gameController = (window as any).firstGameController;
-        const model = gameController?.model;
         if (model && model.canShoot) {
-          model.checkAnswer(model.correctAnswer);
           this.playerFire();
           model.canShoot = false;
           this.scheduleNextQuestion();
         }
-      }
+      } catch {}
     });
 
     playerDeck.appendChild(shootBtn);
@@ -188,9 +166,14 @@ export class BattleScreen {
         // full canvas opacity
         canvasOpacity: 1.0,
         onMatch: () => {
-          // Match detected — Graph updates its own label. Do NOT auto-fire.
-          // The player must press the Shoot button to resolve (fire).
-          // Optionally we could flash a UI hint here; keep it minimal for now.
+          // When a correct match is detected, allow one shot
+          try {
+            const gameController = (window as any).firstGameController;
+            const model = gameController?.model;
+            if (model) {
+              model.canShoot = true;
+            }
+          } catch {}
         },
         onUpdate: (slope, intercept, xShift) => {
           // broadcast graph updates so the controller/view can update cannon aim
